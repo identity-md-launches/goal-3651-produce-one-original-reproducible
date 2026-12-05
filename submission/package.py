@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -215,6 +216,23 @@ def validate_draft(raw_draft: bytes, raw: bytes) -> None:
             fail(f"draft: {message}")
 
 
+def audit_environment() -> dict[str, str]:
+    sys.path.insert(0, str(ROOT))
+    from audit.check import CheckError, resolve_lean_bin
+
+    try:
+        lean_bin = resolve_lean_bin()
+    except CheckError as error:
+        fail(str(error))
+    # Use absolute release library paths so the loader can find Init even
+    # when it cannot resolve the executable-relative RUNPATH via $ORIGIN.
+    lib = lean_bin.parent / "lib"
+    library_paths = [str(lib / "lean"), str(lib)]
+    if inherited := os.environ.get("LD_LIBRARY_PATH"):
+        library_paths.append(inherited)
+    return dict(os.environ, LD_LIBRARY_PATH=os.pathsep.join(library_paths))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -237,7 +255,7 @@ def main() -> int:
     print(f"PASS regenerated artifact {len(raw)} B (source {len(source.encode())} B), "
           f"SHA-256 {digest}; draft fields and evidence path valid", flush=True)
     audit = subprocess.run([sys.executable, "audit/check.py", str(ARTIFACT.relative_to(ROOT))],
-                           cwd=ROOT)
+                           cwd=ROOT, env=audit_environment())
     if audit.returncode:
         print(f"FAIL python3 audit/check.py exited {audit.returncode}")
         return audit.returncode

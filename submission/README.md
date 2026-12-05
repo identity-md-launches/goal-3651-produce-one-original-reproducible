@@ -15,6 +15,13 @@ on the committed artifact. That compiles it with Lean 4.36.0 `--trust=0`, gets
 the axiom report, checks it with six local kernels and runs the pinned Policy v7
 auditor.
 
+The packager uses the prefetched release under `.imd/fetch/lean` or the bin
+directory set by `LEAN_BIN`. For the audit subprocess it prepends the pinned
+release's `lib/lean` and `lib` directories to `LD_LIBRARY_PATH` so the tools can
+load bundled libraries on holders where executable-relative lookup fails.
+Lean startup also requires a readable `/proc/<pid>/exe` link in the running
+process's PID namespace. See [the audit README](../audit/README.md).
+
 ## Exported theorem
 
 `Fp5.fp5_production_parser : Fp5.ProductionParser ∧ Fp5.ProductionWitness`
@@ -44,7 +51,10 @@ witness.
 - Artifact: 29,263 bytes (cap 32,768). Source: 28,438 bytes (cap 30,000). Both
   are above the 20,000-byte bundle guidance, because the unchanged seed proof
   modules alone total more than 22 kB.
+- Artifact SHA-256:
+  `8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109`.
 
 Status: IMPLEMENTED and LOCALLY VERIFIED, using the local Lean build plus six
 local kernels. NOT YET EXTERNALLY VALIDATED: ETHPQ's hosted six-kernel
 acceptance and the platform preflight are NOT RUN.
+Independent holder replay and the separate review target remain pending.
