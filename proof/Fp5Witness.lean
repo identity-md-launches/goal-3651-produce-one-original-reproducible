@@ -24,22 +24,21 @@ def ParserWitness : Prop :=
     BlockWitness Block.productionCoefficients zeroSetup zeroMemory
       (zeroCalldata Block.productionCoefficients) 0 1280
 
-theorem calldata_replicate_zero (n i : Nat) : calldata (List.replicate n 0) i = 0 := by
-  unfold calldata
-  by_cases h : i < n
-  · simp [h]
-  · simp [h]
+private theorem calldata_replicate_zero (n i : Nat) (hi : i < n) :
+    calldata (List.replicate n 0) i = 0 := by
+  simp [calldata, hi]
 
-theorem be_zero_bytes (n ptr : Nat) : be (fun _ => (0 : UInt8)) ptr n = 0 := by
+private theorem be_zero_bytes (n ptr : Nat) : be (fun _ => (0 : UInt8)) ptr n = 0 := by
   induction n generalizing ptr with
   | zero => rfl
   | succ n ih => rw [be_succ, ih]; simp
 
-theorem zero_canonical (n ptr : Nat) : canonical (calldata (List.replicate n 0)) ptr := by
+private theorem zero_canonical (n ptr : Nat) (hend : ptr+20 ≤ n) :
+    canonical (calldata (List.replicate n 0)) ptr := by
   intro j
-  have hc : calldata (List.replicate n 0) = fun _ => (0 : UInt8) :=
-    funext (calldata_replicate_zero n)
-  rw [hc, be_zero_bytes]
+  have hlane := be_congr (calldata (List.replicate n 0)) (fun _ => 0)
+    (ptr+(16-4*j.val)) 4 (fun i _ hi => calldata_replicate_zero n i (by omega))
+  rw [hlane, be_zero_bytes]
   decide
 
 theorem Block.bytes_le (b : Block) : b.bytes ≤ 1280 := by
@@ -52,7 +51,10 @@ theorem zero_block_witness (b : Block) :
   have hlen : (zeroCalldata b).length = b.bytes := List.length_replicate ..
   have hwrap : 0+b.bytes < U := by unfold U; omega
   have hcan : ∀ s : Fin b.count, canonical (calldata (zeroCalldata b)) (0+20*s.val) :=
-    fun _ => zero_canonical _ _
+    fun s => zero_canonical _ _ (by
+      have hs := s.isLt
+      unfold Block.bytes
+      omega)
   refine ⟨by decide, Nat.zero_le _, by omega, by unfold U; omega, hwrap,
     by omega, hcan, ?_⟩
   exact (parseBlock_pass b zeroSetup zeroMemory (zeroCalldata b) 0 b.bytes hwrap).2
