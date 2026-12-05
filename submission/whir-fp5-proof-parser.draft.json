@@ -59,12 +59,12 @@
         "priority_evidence": "Final PR #32 research note and immutable research-branch snapshot."
       }
     ],
-    "discovery_basis": "Reviewed the pinned source, research branch, nearest open PRs and public track records (docs/PRIOR-WORK.md). Global novelty was not established."
+    "discovery_basis": "Reviewed the pinned source, research branch, nearest open PRs and public track records (https://github.com/identity-md-launches/goal-3651-produce-one-original-reproducible/blob/2a527f6142e620b41a97f4df84b64868c1518728/docs/PRIOR-WORK.md). Global novelty was not established."
   },
   "evidence": {
     "kind": "formal",
     "artifact_path": "research/artifacts/whir-fp5-proof-parser.json",
-    "reproduce": "python3 submission/package.py --check regenerates the artifact (SHA-256 8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109, 29263 bytes, source 28438 bytes) from proof/*.lean with Lean 4.36.0 bundled Init and runs python3 audit/check.py on it: compile with --trust=0, axiom report, six local kernels and the pinned Policy v7 auditor. Then run the trusted platform check on the research PR."
+    "reproduce": "In the immutable goal checkout https://github.com/identity-md-launches/goal-3651-produce-one-original-reproducible/tree/2a527f6142e620b41a97f4df84b64868c1518728, from the repository root, run python3 submission/package.py --check. It regenerates the proof artifact (expected SHA-256 8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109, 29263 bytes, source 28438 bytes) from proof/*.lean and the draft as committed at that revision (a historical draft without these locators), compares both byte for byte, and runs python3 audit/check.py with Lean 4.36.0 bundled Init: compile with --trust=0, axiom report, six local kernels and the pinned Policy v7 auditor. Then run the trusted platform check on the research PR."
   },
   "dependencies": [],
   "attribution": {

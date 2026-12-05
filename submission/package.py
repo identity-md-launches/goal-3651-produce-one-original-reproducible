@@ -55,6 +55,18 @@ STRIP = ("import ", "#print ", "#check ")
 BASE = "https://github.com/MuncleUscles/pq-evm-blueprints"
 PIN = "228432a314d98b8da7e27be35ec46505bfd7c094"
 
+# Immutable goal checkout the upstream reader can replay beside the proof file.
+# At GOAL_PIN, REPRODUCE regenerates the proof below and the draft as it stood at that
+# revision (the historical draft, before these locators were added).
+GOAL_REPO = "https://github.com/identity-md-launches/goal-3651-produce-one-original-reproducible"
+GOAL_PIN = "2a527f6142e620b41a97f4df84b64868c1518728"
+GOAL_TREE = f"{GOAL_REPO}/tree/{GOAL_PIN}"
+PRIOR_WORK = f"{GOAL_REPO}/blob/{GOAL_PIN}/docs/PRIOR-WORK.md"
+PROOF_SHA256 = "8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109"
+REPRODUCE_LIMITS, DISCOVERY_MAX = (20, 1000), 2000
+_LOCATOR = re.compile(r"https://github\.com/identity-md-launches/[A-Za-z0-9._-]+/"
+                      r"(tree|blob)/([0-9a-f]{40})(/[A-Za-z0-9._/-]+)?")
+
 
 def fail(message: str) -> None:
     raise SystemExit(f"FAIL {message}")
@@ -164,18 +176,21 @@ def build_draft(raw: bytes, source: str) -> bytes:
                  "priority_evidence": "Final PR #32 research note and immutable research-branch snapshot."},
             ],
             "discovery_basis": "Reviewed the pinned source, research branch, nearest open PRs and "
-                               "public track records (docs/PRIOR-WORK.md). Global novelty was not "
+                               f"public track records ({PRIOR_WORK}). Global novelty was not "
                                "established.",
         },
         "evidence": {
             "kind": "formal",
             "artifact_path": INTENDED_PATH,
             "reproduce": (
-                f"{REPRODUCE} regenerates the artifact (SHA-256 {digest}, {len(raw)} bytes, "
-                f"source {len(source.encode())} bytes) from proof/*.lean with Lean 4.36.0 bundled "
-                "Init and runs python3 audit/check.py on it: compile with --trust=0, axiom report, "
-                "six local kernels and the pinned Policy v7 auditor. Then run the trusted platform "
-                "check on the research PR."
+                f"In the immutable goal checkout {GOAL_TREE}, from the repository root, run "
+                f"{REPRODUCE}. It regenerates the proof artifact (expected SHA-256 {digest}, "
+                f"{len(raw)} bytes, source {len(source.encode())} bytes) from proof/*.lean and "
+                "the draft as committed at that revision (a historical draft without these "
+                "locators), compares both byte for byte, and runs python3 audit/check.py with "
+                "Lean 4.36.0 bundled Init: compile with --trust=0, axiom report, six local "
+                "kernels and the pinned Policy v7 auditor. Then run the trusted platform check "
+                "on the research PR."
             ),
         },
         "dependencies": [],
@@ -214,6 +229,34 @@ def validate_draft(raw_draft: bytes, raw: bytes) -> None:
     for ok, message in checks:
         if not ok:
             fail(f"draft: {message}")
+    validate_locators(draft["evidence"]["reproduce"], draft["provenance"]["discovery_basis"])
+    if not (isinstance(draft["attribution"], dict) and set(draft["attribution"]) == {"contributions"}):
+        fail("draft: unsigned attribution must hold only contributions")
+
+
+def validate_locators(reproduce: str, discovery: str) -> None:
+    """Both locators name the same immutable goal revision, in the expected form and size."""
+    low, high = REPRODUCE_LIMITS
+    if not low <= len(reproduce) <= high:
+        fail(f"draft: evidence.reproduce is {len(reproduce)} characters, outside {low}-{high}")
+    if len(discovery) > DISCOVERY_MAX:
+        fail(f"draft: provenance.discovery_basis is {len(discovery)} characters, "
+             f"above {DISCOVERY_MAX}")
+    for field, text, kind, path, needed in (
+            ("evidence.reproduce", reproduce, "tree", None, (GOAL_TREE, REPRODUCE, PROOF_SHA256)),
+            ("provenance.discovery_basis", discovery, "blob", "/docs/PRIOR-WORK.md", (PRIOR_WORK,))):
+        found = [m for m in _LOCATOR.finditer(text)]
+        if len(found) != 1:
+            fail(f"draft: {field} must hold exactly one goal locator, found {len(found)}")
+        match = found[0]
+        if (match.group(0) != (GOAL_TREE if kind == "tree" else PRIOR_WORK)
+                or match.group(1) != kind or match.group(2) != GOAL_PIN or match.group(3) != path):
+            fail(f"draft: {field} locator {match.group(0)!r} is not {kind} {GOAL_PIN}{path or ''}")
+        for token in needed:
+            if token not in text:
+                fail(f"draft: {field} missing {token!r}")
+    if not (ROOT / "docs" / "PRIOR-WORK.md").is_file():
+        fail("docs/PRIOR-WORK.md named by discovery_basis is missing")
 
 
 def audit_environment() -> dict[str, str]:
@@ -238,11 +281,15 @@ def main() -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+    if args.check and sha256(ARTIFACT.read_bytes()).hexdigest() != PROOF_SHA256:
+        fail(f"committed proof artifact is not SHA-256 {PROOF_SHA256} (before regeneration)")
     source = build_source()
     raw = build_artifact(source)
+    digest = sha256(raw).hexdigest()
+    if digest != PROOF_SHA256:
+        fail(f"regenerated proof artifact SHA-256 {digest} is not {PROOF_SHA256}")
     raw_draft = build_draft(raw, source)
     validate_draft(raw_draft, raw)
-    digest = sha256(raw).hexdigest()
     if not args.check:
         ARTIFACT.write_bytes(raw)
         DRAFT.write_bytes(raw_draft)
@@ -254,6 +301,8 @@ def main() -> int:
         fail(f"{DRAFT.relative_to(ROOT)} differs from the regenerated draft")
     print(f"PASS regenerated artifact {len(raw)} B (source {len(source.encode())} B), "
           f"SHA-256 {digest}; draft fields and evidence path valid", flush=True)
+    print(f"PASS draft {len(raw_draft)} B, SHA-256 {sha256(raw_draft).hexdigest()}; locators "
+          f"pinned to {GOAL_PIN}; unsigned attribution", flush=True)
     audit = subprocess.run([sys.executable, "audit/check.py", str(ARTIFACT.relative_to(ROOT))],
                            cwd=ROOT, env=audit_environment())
     if audit.returncode:
@@ -270,6 +319,8 @@ def main() -> int:
                and c["exitCode"] == 0]
     if len(kernels) != 6:
         fail(f"expected six kernel passes, got {kernels}")
+    if sha256(ARTIFACT.read_bytes()).hexdigest() != PROOF_SHA256:
+        fail(f"proof artifact changed during the audit: not SHA-256 {PROOF_SHA256}")
     print(f"PASS {THEOREM} : {THEOREM_TYPE}; statement {statement} B "
           f"(cap {MAX_STATEMENT}, guidance {GUIDANCE}); axioms {semantic['axioms']}; "
           f"6/6 kernels; statementHash {semantic['statementHash']}")
