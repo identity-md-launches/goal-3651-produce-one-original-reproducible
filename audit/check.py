@@ -214,14 +214,13 @@ def validate(raw: bytes, original: bool) -> tuple[dict[str, Any], Path]:
         "policy": {
             "protocolRepository": "MuncleUscles/pnp.fun", "protocolCommit": PROTOCOL_COMMIT,
             "trackPolicySha256": TRACK_POLICY_SHA256, "license": "Apache-2.0",
-            "trackGuidance": "The track separately recommends bundles below 20,000 bytes.",
+            "trackGuidance": "The track recommends a rendered formal_statement below 20,000 UTF-8 bytes.",
         },
         "seedInputSha256": SEED_INPUT_SHA256,
         "baselineCommit": BASELINE_COMMIT,
         "toolchain": {"version": LEAN_VERSION, "commit": LEAN_COMMIT, "library": "bundled Init"},
         "artifact": {
             "bytes": len(raw), "sha256": artifact_hash, "originalReplay": original,
-            "belowTrackGuidance": len(raw) < 20000,
         },
         "vendorSourceSha256": VENDOR_HASHES,
         "commands": records,
@@ -325,6 +324,10 @@ def validate(raw: bytes, original: bool) -> tuple[dict[str, Any], Path]:
         (build / "audit.json").write_text(json.dumps(semantic, ensure_ascii=False, indent=2) + "\n")
         report["semanticAudit"] = {
             "canonicalStatementBytes": len(statement),
+            "canonicalStatementSha256": digest(statement),
+            "belowTrackGuidance": len(statement) < 20000,
+            # Local estimate used by the contributor release's open-preflight.mjs.
+            "estimatedNativeEvidenceBytes": len(raw) + len(statement) + 3000,
             "statementHash": semantic["statement_hash"],
             "definitionClosureHash": semantic["definition_closure_hash"],
             "exportClosureHash": semantic["export_closure_hash"],

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Rebuild and challenge the reviewed WHIR parser from a clean tracked snapshot."""
+"""Rebuild and challenge the reviewed WHIR parser from a clean hash-pinned snapshot."""
 import hashlib
-import io
 import json
 import os
 from pathlib import Path
@@ -10,19 +9,15 @@ from itertools import product
 import shlex
 import subprocess
 import sys
-import tarfile
 import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "8851f712aee51378ae37f411314f9255f33ece14"
-INPUTS = ("audit", "baseline", "proof", "submission", "tools", "lean-toolchain",
-          "docs/HANDOFF.md", "docs/PRIOR-WORK.md")
-ARTIFACT = "submission/whir-fp5-proof-parser.json"
+ARTIFACT = "research/artifacts/whir-fp5-proof-parser.json"
 DIGEST = "8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109"
-DRAFT = "submission/whir-fp5-proof-parser.draft.json"
-DRAFT_DIGEST = "fea2580feb6c1c5f6da8b035e35ae47f90bbe945b3f3787eb9a240377d041564"
-SOURCE_PIN = "2a527f6142e620b41a97f4df84b64868c1518728"
+DRAFT = "research/submissions/whir-fp5-proof-parser.json"
+DRAFT_DIGEST = "f76857e7116c52610c45b5b467591082bb96e748b627d4192ff0a342658711ea"
+SOURCE_PIN = "40fc10b02c6f9e8d4b9b077301583187d91f6093"
 SOURCE_REPO = "https://github.com/identity-md-launches/goal-3651-produce-one-original-reproducible"
 YUL_DIGEST = "7f16f6a2ab3fdbfc4f44374a4a2c29a448acf37f0794e94bf5567c4dbd255e98"
 THEOREM = "Fp5.fp5_production_parser"
@@ -53,33 +48,24 @@ def run(command, cwd, env, *, expected=0, diagnostic=None):
 
 
 def snapshot(work):
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    # Later review/handoff commits are fine if candidate inputs are byte-identical.
-    for revision in dict.fromkeys((head, PIN)):
-        result = subprocess.run(["git", "diff", "--exit-code", revision, "--", *INPUTS],
-                                cwd=ROOT, capture_output=True)
-        print(f"$ git diff --exit-code {revision} -- {' '.join(INPUTS)}")
-        print(f"exit {result.returncode}")
-        require(result.returncode == 0, f"review inputs differ from {revision}")
-    command = ["git", "archive", head, *INPUTS]
-    data = subprocess.check_output(command, cwd=ROOT)
-    print(f"$ {shlex.join(command)}\nexit 0")
-    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
-        archive.extractall(work, filter="data")
-    print(f"Tracked candidate source revision {PIN}; snapshot HEAD {head}", flush=True)
+    # A corrected checkout can be an offline import without the old Git objects.
+    for line in (ROOT / "review/replay-inputs.sha256").read_text().splitlines():
+        digest, path = line.split("  ", 1)
+        raw = (ROOT / path).read_bytes()
+        require(sha(raw) == digest, f"review input changed: {path}")
+        target = work / path
+        target.parent.mkdir(exist_ok=True, parents=True)
+        target.write_bytes(raw)
+    print("PASS reconstructed hash-pinned replay inputs", flush=True)
 
 
 def check_handoff(work):
     handoff = (work / "docs/HANDOFF.md").read_text()
-    for path, destination, size, digest in (
-        (ARTIFACT, "research/artifacts/whir-fp5-proof-parser.json", 29263, DIGEST),
-        (DRAFT, "research/submissions/whir-fp5-proof-parser.json", 7053, DRAFT_DIGEST),
-    ):
+    for path, size, digest in ((ARTIFACT, 29263, DIGEST), (DRAFT, 7968, DRAFT_DIGEST)):
         raw = (work / path).read_bytes()
         require(len(raw) == size and sha(raw) == digest, f"unexpected size or digest: {path}")
-        require(f"| `{path}` | `{destination}` |" in handoff and digest in handoff
-                and f"{size:,} bytes" in handoff, f"handoff mapping or measurement differs: {path}")
-        print(f"Handoff {path} -> {destination}: {size} B SHA-256 {digest}")
+        require(f"| `{path}` | {size:,} | `{digest}` |" in handoff, f"handoff differs: {path}")
+        print(f"Handoff {path}: {size} B SHA-256 {digest}")
     draft = json.loads((work / DRAFT).read_bytes())
     evidence = draft["evidence"]
     require(evidence["artifact_path"] == "research/artifacts/whir-fp5-proof-parser.json",
@@ -91,10 +77,24 @@ def check_handoff(work):
     require(all(token in reproduce for token in (
         tree, "from the repository root", "python3 submission/package.py --check",
         DIGEST, "historical draft",
-    )) and tree in handoff, "draft reproduction locator or instructions differ")
+    )), "draft reproduction locator or instructions differ")
     require(prior_work in discovery and (work / "docs/PRIOR-WORK.md").is_file(),
             "prior-work locator or archived input is missing")
     print(f"PASS immutable reproduction and prior-work locators at {SOURCE_PIN}")
+
+
+def check_package_controls(work, env):
+    # Change only the isolated copy. Each corruption must fail before kernel execution.
+    for path, diagnostic in ((ARTIFACT, "committed proof artifact"), (DRAFT, "differs from the regenerated draft"),
+                             ("proof/Fp5Public.lean", "source digest mismatch")):
+        target = work / path
+        original = target.read_bytes()
+        target.write_bytes(original + b"\n")
+        try:
+            run(["python3", "submission/package.py", "--check-files"], work, env,
+                expected=1, diagnostic=diagnostic)
+        finally:
+            target.write_bytes(original)
 
 
 def check_yul(work):
@@ -289,8 +289,18 @@ def check_export(work, env):
     run(["lean", "--trust=0", "--run", str(fixture)], work, compiled_env)
     audit = json.loads((work / build / "audit.json").read_text())
     statement = audit["formal_statement"].encode()
+    semantic = report["semanticAudit"]
+    require("belowTrackGuidance" not in report["artifact"] and
+            semantic["belowTrackGuidance"] == (len(statement) < 20000) and
+            semantic["estimatedNativeEvidenceBytes"] == len(raw) + len(statement) + 3000,
+            "misapplied compactness guidance or incorrect native evidence estimate")
     proof = (work / build / "proof.ndjson").read_bytes()
     check_serialized_type(proof, namespace)
+    require(len(statement) == 24987 and sha(statement) ==
+            "e56dacc5d6b86feb3ccafda490a027a5f1f06dc2aa2116e502a3314ed0d3808e",
+            "rendered statement bytes changed")
+    require(sha(proof) == "95a29086dfcd375bd2c68703bfd20297330c632e16bb261d44cd1deb25df9425",
+            "serialized proof differs from the independently reviewed export")
     print(f"PASS serialized conjunction, literal public production proposition and physical success witness; "
           f"statement {len(statement)} B; export {len(proof)} B SHA-256 {sha(proof)}")
 
@@ -324,10 +334,12 @@ def main():
                PATH=str(lean_bin) + os.pathsep + os.defpath + os.pathsep + os.environ.get("PATH", ""),
                LD_LIBRARY_PATH=os.pathsep.join(map(str, (lib / "lean", lib))),
                PYTHONDONTWRITEBYTECODE="1", LEAN_PATH="")
-    with tempfile.TemporaryDirectory(prefix="fp5-review-") as path:
+    (ROOT / "build").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="fp5-review-", dir=ROOT / "build") as path:
         work = Path(path)
         snapshot(work)
         check_handoff(work)
+        check_package_controls(work, env)
         check_yul(work)
         check_export(work, env)
         mutations(work, env)

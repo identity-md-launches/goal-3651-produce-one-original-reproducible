@@ -4,7 +4,7 @@
 
 The exported claim is exactly
 `Fp5.fp5_production_parser : Fp5.ProductionParser ∧ Fp5.ProductionWitness`.
-See [the public theorem](proof/Fp5Public.lean), [reproduction](docs/REPRODUCE.md), and [submission handoff](docs/HANDOFF.md).
+The [corrected report and six-finding checklist](REPORT.md) records the package and the remaining intake work. See [the public theorem](proof/Fp5Public.lean), [reproduction](docs/REPRODUCE.md), and [submission handoff](docs/HANDOFF.md).
 
 For each invocation, for arbitrary setup, initial memory, calldata list `a` and natural cursors, the public contract assumes:
 
@@ -12,7 +12,7 @@ For each invocation, for arbitrary setup, initial memory, calldata list `a` and 
 - `ptr ≤ endPtr ≤ a.length < 2^256`;
 - `ptr + 1280 < 2^256` (no cursor wrap).
 
-Under those premises, `parseBlock` on the 64-slot production coefficient layout succeeds iff `ptr+1280 ≤ endPtr` and all five big-endian four-byte limbs of every 20-byte slot are strictly below `p = 2130706433`. Success returns the cursor `ptr+1280`, all 64 words in input order, and stores each word at `0x5600+32*s` as 12 zero bytes followed by its 20 input bytes. The destination interval is `[0x5600,0x5e00)`. The witness proves success on 1280 physical zero bytes at `ptr=0,endPtr=1280`, with zero setup and memory. It witnesses parser success, without claiming a valid whole WHIR proof.
+Under those premises, `parseBlock` on the 64-slot production coefficient layout succeeds iff `ptr+1280 ≤ endPtr` and all five big-endian four-byte limbs of every 20-byte slot are strictly below `p = 2130706433`. Success returns the cursor `ptr+1280`, all 64 words in input order, and stores each word at `0x5600+32*s` as 12 zero bytes followed by its 20 input bytes. The 2,048-byte decoded coefficient array occupies `[0x5600,0x5e00)`. Preparation also writes 1,280 raw bytes and two 32-byte transcript words. The witness proves success on 1280 physical zero bytes at `ptr=0,endPtr=1280`, with zero setup and memory. It witnesses parser success, without claiming a valid whole WHIR proof.
 
 The 256-bit Yul load is shifted right by 96, so the trailing 12 bytes cannot affect its five limbs. Lane 0 occupies source offsets 16–19; lane 4 occupies 0–3. Physical slice bounds prevent implicit calldata zero-padding from counting as supplied proof bytes. The coefficient loop ignores `q`; its bound is retained from the common source contract. Deriving the premises from the ABI and callers remains open.
 
@@ -24,17 +24,19 @@ The preserved baseline uses five 32-bit limbs and extension polynomial `X^5 + X^
 
 | Artifact of record | Value |
 | --- | --- |
-| [Version-2 artifact](submission/whir-fp5-proof-parser.json) SHA-256 | `8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109` |
+| [Version-2 artifact](research/artifacts/whir-fp5-proof-parser.json) SHA-256 | `8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109` |
 | Artifact / source bytes | 29,263 / 28,438 |
 | Canonical public statement bytes | 24,987 |
 | Hard artifact / source / statement caps | 32,768 / 30,000 / 32,768 |
 | Standard axiom closure | `propext`, `Classical.choice`, `Quot.sound` |
 
-The 20,000-byte compactness aims were missed: the artifact exceeds that guidance by 9,263 bytes and the statement by 4,987. The fuller statement was reported as 35,697 bytes; it is not the exported statement. There are no `sorry`, `admit`, added axioms or native decision shortcuts in the proof.
+The rendered statement exceeds the 20,000-byte guidance figure by 4,987. The artifact has 3,505 bytes of headroom and the source has 1,562. The fuller statement measured 35,697 bytes in the historical diagnostic. The unsigned [schema-3 record](research/submissions/whir-fp5-proof-parser.json) is 7,968 bytes against the 16,000-byte cap.
 
-The [independent review](review/INDEPENDENT-REVIEW.md) tested candidate revision `78cd79f2a87b4d1887c6cc9c8cc0b184946ed8ef` and the exact artifact digest above. It records baseline replay (11 vectors, 38,528 JS predicate comparisons, 1,864 Lean fixtures), public-proposition checks, independent byte regressions and four expected-failing mutation controls. The final candidate passed Lean 4.36.0 `--trust=0`, six local serialized-proof kernels and the pinned Policy v7 audit. These are local execution results, not ETHPQ acceptance. [Check commands and provenance](docs/REPRODUCE.md).
+At accepted #58 and merged #63 the specification acquired a binding between initial calldata and the encoded logical call. The parser loop itself is identical at the old pin, the #63 merge and the refreshed main. The theorem supplies a coefficient-slice result under the physical bounds above. The ABI bridge and the remainder of the verifier still require proof. Merged #79 proves packed Horner arithmetic for canonical coefficients supplied in descending order. Its ordering and lane representation still need to be connected to these ascending stores. Merged #40 concerns exact sampler fibers. [Pinned comparisons and search scope](docs/PRIOR-WORK.md)
 
-Read [prior work](docs/PRIOR-WORK.md) for the four-track comparison and nearest arithmetic (#7/#11), wire-layout (#32/#17) and sampler (#39/#40) contributions; read [the source map F01–F11](docs/SOURCE-REVIEW.md) with the final [review dispositions](review/INDEPENDENT-REVIEW.md). Earlier “pending” statements in component notes describe their own snapshots; the final independent review is now present. [NOTICE](NOTICE.md) and [source origins](baseline/data/ATTRIBUTION.md) preserve upstream and seed attribution.
+Rebuild with `python3 submission/package.py --check`. The worker-local baseline, six kernels, semantic audit, EVM loop tests and corruption controls are recorded in the [reproduction guide](docs/REPRODUCE.md) and [review](review/RELEASE.md). The preserved input is commit `40fc10b02c6f9e8d4b9b077301583187d91f6093`. Its Solidity verifier is MIT. Its Lean spec, JavaScript and vectors are distributed with Apache-2.0. [Attribution](baseline/data/ATTRIBUTION.md) · [Credits](NOTICE.md)
+
+The contributor CLI is pinned by main’s wallet-intake.json to `e48e360c59536e557e36bd38bb22077cc2b20d60`. The Policy v7 verifier is pinned separately to `20d4440eff75def39d638b2137382fc80233df3e`. The submitter supplies the missing `attribution.wallet` and owns the final checks and any later external actions. No deployment parameters apply to this research package. [Submission handoff](docs/HANDOFF.md)
 
 The proof files are [lanes](proof/Fp5Lanes.lean), [loads](proof/Fp5Loads.lean), [scalar](proof/Fp5Scalar.lean), [blocks](proof/Fp5Blocks.lean), [certificate](proof/Fp5Certificate.lean), [witness](proof/Fp5Witness.lean), and [public projection](proof/Fp5Public.lean). Lean uses bundled Init, without Mathlib or external proof dependencies.
 

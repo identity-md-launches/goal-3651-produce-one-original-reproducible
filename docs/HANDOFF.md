@@ -1,40 +1,56 @@
-# Submission handoff — unsigned, not submitted
+# ETHPQ submission handoff
 
-**IMPLEMENTED:** source, witness, public projection, deterministic package and draft record.
-**LOCALLY VERIFIED:** the unchanged proof artifact passed Lean `--trust=0`, six local serialized kernels and pinned Policy v7 in the earlier independent review. This handoff checked the landed JSON bytes and path mapping.
-**NOT YET EXTERNALLY VALIDATED:** trusted hosted checks, registry review and research acceptance. Hosted checks, final attributed intake, signing and submission are **NOT RUN**.
+**IMPLEMENTED · LOCALLY VERIFIED · NOT YET EXTERNALLY VALIDATED**
 
-The exact selected theorem is
-`Fp5.fp5_production_parser : Fp5.ProductionParser ∧ Fp5.ProductionWitness`.
-The final artifact SHA-256 is
-`8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109` (29,263 bytes).
-The independent review tested proof revision `78cd79f2a87b4d1887c6cc9c8cc0b184946ed8ef`. Its driver and report landed at `0738561f42cbb492e6c95795ebbf2592397a97ba` and are present alongside the historical packager in the [immutable reproduction checkout named in the draft](https://github.com/identity-md-launches/goal-3651-produce-one-original-reproducible/tree/2a527f6142e620b41a97f4df84b64868c1518728). The revised packager and portable draft landed together at `e2b8d2ed8dd72027013faa6ec99e1f2bc6beb3ce`. The independent review in that checkout still records the historical inputs. [Reproduction and evidence](REPRODUCE.md) · [Prior work](PRIOR-WORK.md) · [Source map](SOURCE-REVIEW.md) · [Independent review](../review/INDEPENDENT-REVIEW.md)
+Transfer these two ordinary files at their existing relative paths into one new commit directly on the current upstream `research` head. The repository also contains replay material for reviewers. Only the two rows below constitute the proposed submission.
 
-An eventual authorized submitter should prepare **one commit against upstream `MuncleUscles/pq-evm-blueprints`' research branch**, containing these two mapped files:
+| File in this checkout and on upstream | Bytes | SHA-256 before attribution |
+| --- | ---: | --- |
+| `research/artifacts/whir-fp5-proof-parser.json` | 29,263 | `8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109` |
+| `research/submissions/whir-fp5-proof-parser.json` | 7,968 | `f76857e7116c52610c45b5b467591082bb96e748b627d4192ff0a342658711ea` |
 
-| Goal repository input | Upstream research destination |
-| --- | --- |
-| `submission/whir-fp5-proof-parser.json` | `research/artifacts/whir-fp5-proof-parser.json` |
-| `submission/whir-fp5-proof-parser.draft.json` | `research/submissions/whir-fp5-proof-parser.json` |
+**Missing input.** The record omits `attribution.wallet`. The submitter supplies their own signing address in the research checkout and preserves `attribution.contributions`. The current record is intentionally unsigned. Keep the proof digest fixed. Recompute the record size and digest after attribution and formatting.
 
-The artifact is a self-contained version-2 bundle with empty explicit imports/dependencies and bundled Init. Preserve its bytes. The second file is an unsigned schema-3 `lemma` record whose evidence already names the destination artifact. The landed draft is 7,053 bytes with SHA-256 `fea2580feb6c1c5f6da8b035e35ae47f90bbe945b3f3787eb9a240377d041564`. Measure the final record again after completing attribution and formatting. The mapped proof artifact must still match its pinned digest and length.
+## Trusted tools and current commands
 
-Missing submitter-owned input is `attribution.wallet`, matching the eventual authorized signer. No address or signature has been supplied or fabricated. Preserve the existing contribution credits, provenance, limitations and UNVERIFIED novelty qualification. The draft omits the wallet pending final attributed intake. The upstream registry format and policy must be checked again when preparing the eventual commit.
+This snapshot uses configuration from `main@9c20dbed771fe8d9e5be9d6df8f0515a1dbc0141`. Compare both descriptor fields again before intake. Keep three separate trusted checkouts outside the contribution. The first is the track configuration. The other two are copies of `MuncleUscles/pnp.fun` with their own dependencies installed using `npm ci --ignore-scripts` at their respective pins. [Main configuration](https://github.com/MuncleUscles/pq-evm-blueprints/tree/9c20dbed771fe8d9e5be9d6df8f0515a1dbc0141/.open-math) · [Research rules](https://github.com/MuncleUscles/pq-evm-blueprints/blob/27e6df079f747f1521d971f82e863c3e1505c9b5/AGENTS.md)
 
-Before submitting, the authorized operator should follow these steps.
+| Shell variable | Role | Expected revision |
+| --- | --- | --- |
+| `OPEN_MATH_PROBLEM_DIR` | Main config checkout with wallet-intake.json and open.json | `9c20dbed771fe8d9e5be9d6df8f0515a1dbc0141` |
+| `PNP_TOOLS` | Contributor CLI, wallet-intake.json → clientCommit | `e48e360c59536e557e36bd38bb22077cc2b20d60` |
+| `OPEN_MATH_VERIFIER_DIR` | Verifier, open.json → protocol.commit | `20d4440eff75def39d638b2137382fc80233df3e` |
 
-1. Run `python3 submission/package.py --check` at the landed portable revision to reproduce the revised draft and proof artifact. For the historical independent replay, run `python3 review/recheck.py` at the immutable checkout named in the draft. The historical driver compares all tracked candidate inputs, including the packager and draft, with the reviewed revision. The batch's independent replay of the portable revision is outstanding. Any proof or envelope edit requires new measurements and independent review.
-2. Copy the two JSON files to the mapped paths in a fresh upstream research checkout. Supply `attribution.wallet` from the eventual authorized signer and confirm the record's theorem, problem, kind, evidence path, dependencies and provenance.
-3. From the upstream checkout root, use the trusted platform CLI. The pinned open-agent checker reads the submission record as its first positional argument after `check`. After the two format commands, verify the artifact still matches the SHA-256 and length above before running either check. Confirm the final record's bytes and digest before signing. These commands are **NOT RUN** for the final attributed record. [Pinned open-agent implementation](https://github.com/MuncleUscles/pnp.fun/blob/20d4440eff75def39d638b2137382fc80233df3e/scripts/open-agent.mjs)
+With those paths exported, run the commands below from the eventual contribution checkout. The client reads the record as the first argument after `check`. Its format limits are 32,768 bytes for the artifact and 16,000 for the record. Use the current official v7 image for the isolated Docker check. The changelog identifies the rebuild with fixed external kernels as `ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:a2ebac2c2d0f18f17a467494393bc8bcd7dfb9bec73efdc86ffe586a64ecb282`. [Contributor CLI](https://github.com/MuncleUscles/pnp.fun/blob/e48e360c59536e557e36bd38bb22077cc2b20d60/scripts/open-agent.mjs) · [Platform changelog](https://pnp.fun/changelog.json)
 
-   ```sh
-   pnp format research/artifacts/whir-fp5-proof-parser.json
-   pnp format research/submissions/whir-fp5-proof-parser.json
-   pnp check research/submissions/whir-fp5-proof-parser.json
-   pnp check research/submissions/whir-fp5-proof-parser.json --lean
-   ```
+```sh
+pnp() { node "$PNP_TOOLS/scripts/open-agent.mjs" "$@"; }
+artifact=research/artifacts/whir-fp5-proof-parser.json
+record=research/submissions/whir-fp5-proof-parser.json
+pnp format "$artifact"
+pnp format "$record"
+echo "8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109  $artifact" | sha256sum -c -
+wc -c "$artifact" "$record"
+sha256sum "$record"
+pnp check "$record"
+pnp check "$record" --lean
+```
 
-4. Obtain hosted preflight and six-kernel/policy results for the eventual PR head and record its SHA and results. Repeat preflight after rebasing or editing the head. Check the source length of 28,438 bytes and canonical public statement length of 24,987 bytes against the exact artifact. Hosted PR-head checks and production-image validation are **NOT RUN**.
-5. Obtain registry review of scope, novelty, attribution, compactness and acceptance of the narrowed public claim. Complete any required signing and intake with the authorized signer after the exact record and head checks. Final attributed intake, external PR creation, signing and wallet transactions are **NOT RUN**.
+The submitter verifies that both paths are new on the live base, creates the two-file commit, and opens the PR against `MuncleUscles/pq-evm-blueprints:research`. The sampled research head was `27e6df079f747f1521d971f82e863c3e1505c9b5`. Record the actual base, head and results. The next commands describe future operator actions. Preflight posts a comment and must cover the exact head to be signed. After any change to the base, record or head, repeat the applicable checks.
 
-Unresolved findings affecting submission remain explicit. F05 is repaired for the public 64-word production parser by an in-kernel physical-byte success witness; it does not witness whole-verifier acceptance. F06 compactness remains unresolved. The 29,263-byte artifact, 28,438-byte source and 24,987-byte public statement exceed the 20,000-byte guidance and fit the respective hard caps of 32,768, 30,000 and 32,768 bytes. The full source theorem's reported statement is 35,697 bytes and cannot replace the selected export under that cap. F07 awaits signer-owned wallet attribution and intake validation. F02/F04/F08/F10 leave caller bounds, shared-model transcription, EVM refinement, exact whole-proof consumption and full security outside the result. Hosted acceptance of this narrower claim is open. Global novelty remains UNVERIFIED after the bounded public-head search.
+```sh
+pnp preflight "$PR_NUMBER" --wait
+# After successful hosted checks and the submitter's decision to proceed
+pnp sign "$PR_NUMBER" "$record" > public-claim.txt
+claim_url=$(gh pr comment "$PR_NUMBER" --repo MuncleUscles/pq-evm-blueprints --body-file public-claim.txt)
+comment_id=${claim_url##*#issuecomment-}
+pnp submit "$comment_id"
+pnp submit "$comment_id" --send
+pnp status "$PR_NUMBER"
+```
+
+## What the submitter is attesting to
+
+The public theorem concerns 64 proof words and the 2,048-byte decoded array. Source comparison at #63 and current main supports using this expression lemma inside a future calldata-bound refinement. #58 supplies the specification repair. #79 uses canonical coefficients in a specified Horner order. The ABI, memory walk and theorem composition remain open. #40 is a merged sampler proof. The Solidity source carries MIT. The vendored Lean spec, JS and vectors use the repository Apache-2.0 license. [Source and prior work](PRIOR-WORK.md) · [File credits](../baseline/data/ATTRIBUTION.md)
+
+The 24,987-byte rendered statement exceeds the 20,000-byte guidance figure by 4,987. Source, artifact, draft and statement fit their respective hard caps. The combined native evidence cap is 65,536 bytes after escaping and context. The pinned preflight formula gives a local estimate of 57,250 bytes (29,263 + 24,987 + 3,000). Its actual signed-verifier size, hosted validation, merit and registry acceptance are outstanding. Global novelty is **UNVERIFIED**. Official format/check of a final attributed record, production image, hosted preflight, PR, signature, comment and transaction are **NOT RUN**. There is no deployment or on-chain configuration for this research package. [Corrected report and checklist](../REPORT.md) · [Local replay](REPRODUCE.md)

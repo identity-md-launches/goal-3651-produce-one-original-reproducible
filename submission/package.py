@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Package the KoalaBear5 WHIR proof-word parser candidate (artifact v2 + schema-3 draft).
 
-python3 submission/package.py           write both files into submission/
+python3 submission/package.py           write the two research/ files
+python3 submission/package.py --check-files  verify package bytes without running Lean
 python3 submission/package.py --check   regenerate and compare both files, validate the
                                          draft, then run python3 audit/check.py on the
                                          committed artifact (six kernels + pinned v7 audit)
@@ -25,10 +26,10 @@ import sys
 sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "submission"
-ARTIFACT = OUT / "whir-fp5-proof-parser.json"
-DRAFT = OUT / "whir-fp5-proof-parser.draft.json"
 INTENDED_PATH = "research/artifacts/whir-fp5-proof-parser.json"
+ARTIFACT = ROOT / INTENDED_PATH
+DRAFT = ROOT / "research/submissions" / ARTIFACT.name
+MAX_RECORD = 16000
 REPRODUCE = "python3 submission/package.py --check"
 
 THEOREM = "Fp5.fp5_production_parser"
@@ -57,9 +58,9 @@ PIN = "228432a314d98b8da7e27be35ec46505bfd7c094"
 
 # Immutable goal checkout the upstream reader can replay beside the proof file.
 # At GOAL_PIN, REPRODUCE regenerates the proof below and the draft as it stood at that
-# revision (the historical draft, before these locators were added).
+# revision (the historical draft, before the submission corrections).
 GOAL_REPO = "https://github.com/identity-md-launches/goal-3651-produce-one-original-reproducible"
-GOAL_PIN = "2a527f6142e620b41a97f4df84b64868c1518728"
+GOAL_PIN = "40fc10b02c6f9e8d4b9b077301583187d91f6093"
 GOAL_TREE = f"{GOAL_REPO}/tree/{GOAL_PIN}"
 PRIOR_WORK = f"{GOAL_REPO}/blob/{GOAL_PIN}/docs/PRIOR-WORK.md"
 PROOF_SHA256 = "8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109"
@@ -117,49 +118,56 @@ def build_draft(raw: bytes, source: str) -> bytes:
             "some result iff ptr+1280 ≤ endPtr and every 4-byte limb of all 64 slots is below "
             "p = 2130706433; a successful result has final cursor ptr+1280, the 64 big-endian "
             "words in input order, and memory[0x5600+32*s+k] = 0 for k<12 and "
-            "a[ptr+20*s+k-12] for 12≤k<32. ProductionWitness: parseBlock succeeds on 1280 zero "
+            "a[ptr+20*s+k-12] for 12≤k<32. These 2048 bytes are the decoded coefficient array. "
+            "Preparation also writes 1280 raw bytes and two transcript words. ProductionWitness: parseBlock succeeds on 1280 zero "
             "bytes with ptr=0, endPtr=1280, zero setup and memory, checked in the kernel. Both "
             f"are projections of {FULL_THEOREM}, which is compiled and checked in the same "
             "artifact; the exported statement omits MaskContract, ReadContract, the N=16 leaf "
             "and N=1 demo layouts and the 16-slot leaf witness."
         ),
-        "novelty": "Unverified beyond the scoped search of 47 advertised PR heads and the research "
-                   "branch. The closest records prove canonical-input arithmetic (#7), lane "
-                   "separation (#11), wire layout (#32, #17) or sampler fibers (#39, #40).",
+        "novelty": (
+            "Global novelty UNVERIFIED. The December 5 scan covered 88 advertised PR heads plus "
+            "main and research in pq-evm-blueprints. The formal increment is a byte-level acceptance "
+            "and output contract for arbitrary physical production coefficient slices. Prior arithmetic, "
+            "layout, sampler and specification results are credited below."
+        ),
         "limitations": (
-            "Expression-level model of the pinned Yul under the stated cursor bounds; failure is "
-            "modeled as none (revert). Hash, transcript and query values are parameters. EVM "
-            "bytecode refinement, verifier soundness, gas and security parameters are outside "
-            f"the statement. The exported canonical statement is {STATEMENT_BYTES} bytes, above "
-            f"the {GUIDANCE}-byte guidance, because the parseBlock definition closure alone "
-            "renders to about 18.9 kB; the full theorem renders to "
-            f"{FULL_STATEMENT_BYTES} bytes, above the {MAX_STATEMENT}-byte cap. The artifact is "
-            f"{len(raw)} bytes, above the {GUIDANCE}-byte bundle guidance, because the seed "
-            "proof modules it must contain total over 22 kB. Global novelty is unverified."
+            "The expression model assumes cursor bounds and abstracts transcript hashes. Caller/ABI "
+            "refinement, linkage to the WHIR acceptance predicate, full verification, gas, cryptographic "
+            "soundness and composition with Horner remain open. "
+            f"The rendered formal_statement is {STATEMENT_BYTES} UTF-8 bytes against a {MAX_STATEMENT}-byte "
+            f"hard limit and a <{GUIDANCE}-byte recommendation. The larger source theorem rendered to "
+            f"{FULL_STATEMENT_BYTES} bytes in a historical diagnostic. Source {len(source.encode())}/{MAX_SOURCE} "
+            f"bytes, artifact {len(raw)}/{MAX_ARTIFACT} bytes. Production-image verification and hosted review pending."
         ),
         "prior_art": [
-            {"reference": f"{BASE}/blob/{PIN}/baselines/evm-leanpcs-verifier/src/koalabear5.mjs#L339-L344",
-             "relationship": "Baseline JS isValidPackedFp5 rejects bits above the 160-bit word and raw "
-                             "or biased sign bits; this lemma proves the shifted Yul predicate equal "
-                             "to five canonical limbs inside the production loop."},
             {"reference": f"{BASE}/blob/{PIN}/baselines/evm-leanpcs-verifier/lean/WhirVerifierSpec.lean#L73-L75",
-             "relationship": "isCanonicalPackedFp5 states width and lane bounds on words; this lemma "
-                             "connects them to calldata bytes, cursor and stores."},
+             "relationship": "isCanonicalPackedFp5 specifies word width and five bounds. The JS "
+                             "isValidPackedFp5 uses the sign masks. We connect shifted loads and mask checks "
+                             "to physical proof bytes, cursor advancement and the decoded array."},
             {"reference": f"{BASE}/pull/7",
-             "relationship": "Credited limb arithmetic assuming canonical inputs; this parser result "
-                             "establishes those bounds for accepted proof words. #7 supersedes #6."},
-            {"reference": f"{BASE}/pull/11",
-             "relationship": "Written sign/bias lane-separation argument for packed add/sub on "
-                             "canonical inputs; here arbitrary incoming words are covered."},
+             "relationship": "n4vibgen's credited limb arithmetic assumes canonical inputs. #11 by "
+                             "zakazaka95 explains sign/bias lane separation in arithmetic."},
             {"reference": f"{BASE}/pull/32",
-             "relationship": "Wire-layout and vector audit; corroborates the offsets and empirical "
-                             "canonicality on its corpus."},
-            {"reference": f"{BASE}/pull/17",
-             "relationship": "Per-query offsets and proof-size equation; whole-proof consumption "
-                             "remains separate from this block lemma."},
+             "relationship": "gladcow and the #32 contributors audited layout and vectors. #17 studies "
+                             "query offsets and whole-proof length. This theorem covers a single block."},
             {"reference": f"{BASE}/pull/40",
-             "relationship": "Exact sampleFp5 fibers (after note #39); concerns sampled challenges, "
-                             "not rejection of noncanonical proof bytes."},
+             "relationship": "gladcow's merged and credited exact sampleFp5 fibers proof follows note #39 "
+                             "and concerns hash-derived challenges. The parser checks incoming proof words."},
+            {"reference": f"{BASE}/pull/58",
+             "relationship": "JspIIV's accepted specification repair identifies the missing binding "
+                             "between the initial calldata and the quantified logical inputs. This parser "
+                             "contract supplies one local obligation for a bound proof slice."},
+            {"reference": f"{BASE}/pull/63",
+             "relationship": "Merged repair takes encodeCall and specVerify and assumes s0.calldata = "
+                             "encodeCall depsHash claimCount whirProof. The coefficient block through "
+                             "the cursor update matches the proof pin byte for byte. ABI slicing, the "
+                             "runtime transition and the full specVerify result still need proofs."},
+            {"reference": f"{BASE}/pull/79",
+             "relationship": "Hex-Capital's credited packed Horner proof for #65 takes canonical limbs "
+                             "in descending evaluation order, a seed plus nine rows of seven. Successful "
+                             "parsing gives the limb bounds in wire order. The word-to-limb mapping and "
+                             "descending memory walk have no composition proof here."},
         ],
         "provenance": {
             "mode": "formalization",
@@ -167,7 +175,7 @@ def build_draft(raw: bytes, source: str) -> bytes:
                 {"reference": f"{BASE}/blob/{PIN}/baselines/evm-leanpcs-verifier/contracts/LeanPcs8288Verifier.sol",
                  "authors": ["pq-evm-blueprints baseline contributors"],
                  "title": "LeanPcs8288Verifier source",
-                 "relationship": "MIT-licensed pinned contract (SHA-256 7f16f6a2ab3fdbfc4f44374a4a2c29a448acf37f0794e94bf5567c4dbd255e98) supplying every transcribed expression and the vectors.",
+                 "relationship": "MIT-licensed pinned contract (SHA-256 7f16f6a2ab3fdbfc4f44374a4a2c29a448acf37f0794e94bf5567c4dbd255e98) supplying the transcribed Yul expressions. The companion Lean specification, JS predicate and vectors follow the repository Apache-2.0 license.",
                  "priority_evidence": f"Exact pinned public baseline commit {PIN}."},
                 {"reference": "https://raw.githubusercontent.com/MuncleUscles/pq-evm-blueprints/52f35946c5a1660e7734a559e895e88081de3fe0/research/notes/whir-round0-leaf-width-audit.md",
                  "authors": ["Contributors to pq-evm-blueprints PR #32"],
@@ -175,22 +183,25 @@ def build_draft(raw: bytes, source: str) -> bytes:
                  "relationship": "Prior wire-layout walker used to cross-check the layout offsets.",
                  "priority_evidence": "Final PR #32 research note and immutable research-branch snapshot."},
             ],
-            "discovery_basis": "Reviewed the pinned source, research branch, nearest open PRs and "
-                               f"public track records ({PRIOR_WORK}). Global novelty was not "
-                               "established.",
+            "discovery_basis": (
+                f"Historical selection and credits: ({PRIOR_WORK}). Refreshed pq-evm-blueprints "
+                "main@9c20dbed771fe8d9e5be9d6df8f0515a1dbc0141 and "
+                "research@27e6df079f747f1521d971f82e863c3e1505c9b5, and heads #1-89 except #22. "
+                "Searched names, sign masks, coefficient and canonicality terms in research files and "
+                "baseline sources. Private work, differently named results and external venues remain open."
+            ),
         },
         "evidence": {
             "kind": "formal",
             "artifact_path": INTENDED_PATH,
             "reproduce": (
-                f"In the immutable goal checkout {GOAL_TREE}, from the repository root, run "
-                f"{REPRODUCE}. It regenerates the proof artifact (expected SHA-256 {digest}, "
-                f"{len(raw)} bytes, source {len(source.encode())} bytes) from proof/*.lean and "
-                "the draft as committed at that revision (a historical draft without these "
-                "locators), compares both byte for byte, and runs python3 audit/check.py with "
-                "Lean 4.36.0 bundled Init: compile with --trust=0, axiom report, six local "
-                "kernels and the pinned Policy v7 auditor. Then run the trusted platform check "
-                "on the research PR."
+                f"In {GOAL_TREE}, from the repository root run {REPRODUCE} with the full Lean 4.36.0 "
+                f"release. This rebuilds the same proof (SHA-256 {digest}, {len(raw)} bytes) and the "
+                "historical draft, elaborates with --trust=0, and runs six local kernels and Policy v7. "
+                "The corrected package uses the same command in its own checkout. For intake use pnp.fun "
+                "clientCommit e48e360c59536e557e36bd38bb22077cc2b20d60 from main .open-math/wallet-intake.json "
+                "with verifier 20d4440eff75def39d638b2137382fc80233df3e from .open-math/open.json. "
+                "The submitter must supply attribution.wallet before the final checks."
             ),
         },
         "dependencies": [],
@@ -205,6 +216,8 @@ def build_draft(raw: bytes, source: str) -> bytes:
 
 
 def validate_draft(raw_draft: bytes, raw: bytes) -> None:
+    if len(raw_draft) > MAX_RECORD:
+        fail(f"record exceeds {MAX_RECORD} bytes")
     draft = json.loads(raw_draft)
     required = {"schema_version", "problem", "kind", "title", "research_direction", "claim",
                 "novelty", "limitations", "prior_art", "provenance", "evidence", "dependencies",
@@ -221,7 +234,7 @@ def validate_draft(raw_draft: bytes, raw: bytes) -> None:
         (sha256(raw).hexdigest() in draft["evidence"]["reproduce"], "artifact digest missing"),
         ("wallet" not in draft["attribution"], "unsigned draft must omit attribution.wallet"),
         (draft["claim"].startswith(json.loads(raw)["theorem"] + " : "), "claim must name theorem"),
-        (draft["prior_art"] and all(p["reference"].startswith("https://") and p["relationship"]
+        (0 < len(draft["prior_art"]) <= 8 and all(p["reference"].startswith("https://") and p["relationship"]
                                     for p in draft["prior_art"]), "prior_art entries"),
         (draft["provenance"]["mode"] == "formalization" and draft["provenance"]["sources"],
          "provenance"),
@@ -279,9 +292,12 @@ def audit_environment() -> dict[str, str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--check-files", action="store_true")
     args = parser.parse_args()
-    if args.check and sha256(ARTIFACT.read_bytes()).hexdigest() != PROOF_SHA256:
+    checking = args.check or args.check_files
+    if checking and sha256(ARTIFACT.read_bytes()).hexdigest() != PROOF_SHA256:
         fail(f"committed proof artifact is not SHA-256 {PROOF_SHA256} (before regeneration)")
     source = build_source()
     raw = build_artifact(source)
@@ -290,7 +306,9 @@ def main() -> int:
         fail(f"regenerated proof artifact SHA-256 {digest} is not {PROOF_SHA256}")
     raw_draft = build_draft(raw, source)
     validate_draft(raw_draft, raw)
-    if not args.check:
+    if not checking:
+        for directory in (ARTIFACT.parent, DRAFT.parent):
+            directory.mkdir(parents=True, exist_ok=True)
         ARTIFACT.write_bytes(raw)
         DRAFT.write_bytes(raw_draft)
         print(f"wrote {ARTIFACT.name}: {len(raw)} bytes, SHA-256 {digest}")
@@ -303,6 +321,8 @@ def main() -> int:
           f"SHA-256 {digest}; draft fields and evidence path valid", flush=True)
     print(f"PASS draft {len(raw_draft)} B, SHA-256 {sha256(raw_draft).hexdigest()}; locators "
           f"pinned to {GOAL_PIN}; unsigned attribution", flush=True)
+    if args.check_files:
+        return 0
     audit = subprocess.run([sys.executable, "audit/check.py", str(ARTIFACT.relative_to(ROOT))],
                            cwd=ROOT, env=audit_environment())
     if audit.returncode:

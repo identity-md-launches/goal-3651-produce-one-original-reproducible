@@ -25,6 +25,8 @@ refinement, verifier soundness and global novelty remain unverified.
   `b1243543c5c1f845cfeabe3b2b795756e4e8cee9319fc31fd61ee9413d507f72`.
   [Seed artifact](https://api.imd.fun/artifacts/b1243543c5c1f845cfeabe3b2b795756e4e8cee9319fc31fd61ee9413d507f72)
 
+The vendored WhirVerifierSpec.lean, koalabear5.mjs and vectors.json are covered by the baseline repository’s Apache-2.0 license. The vendored pnp.fun Policy v7 modules also retain their Apache-2.0 license. IdentityMD contributors supplied the witnessed public projection, packaging and independent replay. The regression harness adapts the MIT Solidity coefficient loop. [File-level attribution](baseline/data/ATTRIBUTION.md) · [Protocol license](audit/vendor/pnp/LICENSE)
+
 ## Reproduction
 
 Run `python3 tools/proof.py` from the repository root. The driver uses official

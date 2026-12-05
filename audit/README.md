@@ -38,7 +38,7 @@ any subset of those axioms and have at most 32,768 canonical statement bytes.
 
 The track publishes policy SHA-256
 `8349556fd9f8a5d61b48bf9bd1ed0604230ecf10564ccca318a6d2383c311d0a`.
-The track guidance is below 20,000 bundle bytes. The enforced limits are
+The track guidance is below 20,000 UTF-8 bytes for the rendered formal_statement. The enforced limits are
 32,768 artifact bytes and 30,000 source bytes. The original bundle is
 24,643 bytes. [Track bounty feed](https://pnp.fun/ethereum-pq/bounties.json)
 

@@ -1,0 +1,372 @@
+{
+  "scope": "Worker-local execution on 2026-12-05 UTC. Tool paths are normalized. The in-process audit reports exitCode 0 after successful return.",
+  "sourceGoal": {
+    "commit": "40fc10b02c6f9e8d4b9b077301583187d91f6093",
+    "tree": "30731bd51444a561168478a072cba1bb10796a47",
+    "matchedBlobsBeforeEdits": 47,
+    "historicalDraftBytes": 7053,
+    "historicalDraftSha256": "fea2580feb6c1c5f6da8b035e35ae47f90bbe945b3f3787eb9a240377d041564",
+    "originalIndependentReviewComparedTo": "8851f712aee51378ae37f411314f9255f33ece14",
+    "inputReportSha256": "8e3e8fcdeaec154979e0e35ba0d39ca0818ea03d2629a484c5c24531055e455e",
+    "priorIndependentReplayReceiptSha256": "e71450cf3a0b8214a385d63b46258a5551ec8cf40645fe827205895decb17250",
+    "judgeSubmissionsResponseSha256": "edfc5b3ad7e8faedf5d0c1d3fe89582c986bf0a9057e379c5b2b9b344d9e57ab"
+  },
+  "correctedInputs": {
+    "replayManifestSha256": "b9305e14254e0390e1c5fabf5487c8432252e480dc4f69cc63ad6c3212183a8c",
+    "reviewDriverSha256": "df7cd0e753524fe2314a61ecc0b23d7f9f72ed91fde65ff362f62a7d66b9d7c1",
+    "foundryTestSha256": "bcd0bb164ea8c81d73b9ebca55ab5848669e1eacef8e688ac4518f6f4e70a1c4"
+  },
+  "upstream": {
+    "capturedAt": "2026-12-05T20:46:07Z",
+    "main": "9c20dbed771fe8d9e5be9d6df8f0515a1dbc0141",
+    "research": "27e6df079f747f1521d971f82e863c3e1505c9b5",
+    "advertisedRefListSha256": "370f7c615c844bafb8bb9f034b0083890ebbf43ce1b4c7d48656be23beb944b9",
+    "searchOutputSha256": "2efcbe054bd4dbd49838c83ebebc4b4b23cf0876befd3f369fdebf6239b2eee9",
+    "mainAgentRulesSha256": "021486be443cb2960be5cd61bf8fa7c15cb225b4adc108820be02d9e1beb62ad",
+    "researchAgentRulesSha256": "76825ca182b2931e5cbbe7213844258b7185f2fef2e7b7f346cc355c7b7ba92c",
+    "feedResponseSha256": {
+      "activity": "6323744c1cf6f1314c93d0e9f47d7d511db7e29f5b0c118e3b1af6bb2729b5bf",
+      "progress": "7f4fc70da94b8e0b873927b5c18e2e94c14b7d87de44ba766d3ead7a49fc8e14",
+      "changelog": "a344fb3d66235d1c569a4068bc75de96572123dca610c4aff937a542716a43a6",
+      "bounties": "010cd23f9914308b0b55c7073687565137ebe611cf8e08e72b347dcfbe287c3d"
+    }
+  },
+  "tools": {
+    "clientCommit": "e48e360c59536e557e36bd38bb22077cc2b20d60",
+    "clientScriptSha256": "36195d273f14623755c7c28f4dd347b4f291339c989c620f1180109b042d4278",
+    "walletIntakeSha256": "413a606d04cc491bde694ad9b159c4f3f9d773634436469af7e9aea4a850cdc9",
+    "protocolCommit": "20d4440eff75def39d638b2137382fc80233df3e",
+    "policySha256": "8349556fd9f8a5d61b48bf9bd1ed0604230ecf10564ccca318a6d2383c311d0a",
+    "lean": "4.36.0",
+    "leanCommit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+    "leanReleaseArchiveSha256": "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb",
+    "python": "3.12.3",
+    "node": "24.21.0",
+    "forge": "1.9.0",
+    "forgeCommit": "6056c5845d34205a83cf7108042adb137325c9df",
+    "solc": "0.8.30+commit.73712a01",
+    "solcSha256": "f3e987dc6ecebd4bd350c48edcbc320b46cf9e3109bd3fc3d88f1acaf4c428f7",
+    "foundryFuzzSeed": "0x475b5b7db8ba1ecbca3aafe28744712971e819c41bec681c5d2c47587c0031e0",
+    "compilerSelection": "FOUNDRY_SOLC set to the verified executable; no foundry.toml in the supplied tree."
+  },
+  "outputs": {
+    "theorem": "B_8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109.Fp5.fp5_production_parser",
+    "proofBytes": 29263,
+    "proofSha256": "8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109",
+    "unsignedRecordBytes": 7968,
+    "unsignedRecordSha256": "f76857e7116c52610c45b5b467591082bb96e748b627d4192ff0a342658711ea",
+    "sourceBytes": 28438,
+    "sourceSha256": "79ad8e9aed70845d8fb668a7117571eba640df3237e883062c65da62145deb9e",
+    "candidateWrapperSha256": "e87537fa88cfd4877dd52e01465621087eecf301658ea44f6bda39fda1416b6b",
+    "serializedExport": {
+      "path": "build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson",
+      "bytes": 8623357,
+      "sha256": "95a29086dfcd375bd2c68703bfd20297330c632e16bb261d44cd1deb25df9425"
+    },
+    "semanticAudit": {
+      "canonicalStatementBytes": 24987,
+      "canonicalStatementSha256": "e56dacc5d6b86feb3ccafda490a027a5f1f06dc2aa2116e502a3314ed0d3808e",
+      "belowTrackGuidance": false,
+      "estimatedNativeEvidenceBytes": 57250,
+      "statementHash": "49abc0864dfba53ff42fc174f4ca40b8205478b1e19ae33e6745ce003948bae5",
+      "definitionClosureHash": "aa82f10dbd34944236069967fc1abc94161ab4a242ff93f62deb3a25d19efa91",
+      "exportClosureHash": "a19c5939ab2fe29b2209b83c8abbcf40989471fd9c93b9a796cde8ba666b7627",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "fixtureSha256": "88f9a697e04ff461a1682695e63be96e8800043a958819bb110592a45f95ef07",
+    "syntaxOnlyResult": {
+      "result": "syntax-pass",
+      "mode": "syntax-only",
+      "checker": "open-mathematics-v5",
+      "verified": false,
+      "production_verified": false,
+      "verification": "syntax-only",
+      "bundle_hash": "8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109",
+      "toolchain": "lean4:4.36.0",
+      "note": "Envelope validation only; no Lean source has been executed or proved."
+    }
+  },
+  "beforeCorrection": [
+    {
+      "command": "python3 tools/proof.py Fp5Witness",
+      "exitCode": 0
+    },
+    {
+      "command": "python3 baseline/replay.py",
+      "exitCode": 0
+    },
+    {
+      "command": "python3 submission/package.py --check",
+      "exitCode": 0
+    }
+  ],
+  "originalReview": {
+    "command": "python3 review/recheck.py",
+    "checkout": "40fc10b02c6f9e8d4b9b077301583187d91f6093",
+    "exitCode": 0,
+    "subcommands": [
+      {
+        "command": "git diff --exit-code 40fc10b02c6f9e8d4b9b077301583187d91f6093 -- audit baseline proof submission tools lean-toolchain docs/HANDOFF.md docs/PRIOR-WORK.md",
+        "exitCode": 0
+      },
+      {
+        "command": "git diff --exit-code 8851f712aee51378ae37f411314f9255f33ece14 -- audit baseline proof submission tools lean-toolchain docs/HANDOFF.md docs/PRIOR-WORK.md",
+        "exitCode": 0
+      },
+      {
+        "command": "git archive 40fc10b02c6f9e8d4b9b077301583187d91f6093 audit baseline proof submission tools lean-toolchain docs/HANDOFF.md docs/PRIOR-WORK.md",
+        "exitCode": 0
+      },
+      {
+        "command": "python3 baseline/replay.py",
+        "exitCode": 0
+      },
+      {
+        "command": "python3 submission/package.py --check",
+        "exitCode": 0
+      },
+      {
+        "command": "lean --trust=0 build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/ReviewCheck.lean",
+        "exitCode": 0
+      },
+      {
+        "command": "lean --trust=0 --run build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/ReviewRegression.lean",
+        "exitCode": 0
+      },
+      {
+        "command": "lean --trust=0 build/review-mutations/prime/Fp5Lanes.lean",
+        "exitCode": 1,
+        "mutation": "prime"
+      },
+      {
+        "command": "lean --trust=0 build/review-mutations/raw-sign/Fp5Lanes.lean",
+        "exitCode": 1,
+        "mutation": "raw-sign"
+      },
+      {
+        "command": "lean --trust=0 build/review-mutations/scalar-exact/Fp5Scalar.lean",
+        "exitCode": 1,
+        "mutation": "scalar-exact"
+      },
+      {
+        "command": "lean --trust=0 build/review-mutations/block-exact/Fp5Blocks.lean",
+        "exitCode": 1,
+        "mutation": "block-exact"
+      }
+    ]
+  },
+  "releaseReview": {
+    "command": "python3 review/recheck.py",
+    "inputs": "review/replay-inputs.sha256",
+    "exitCode": 0,
+    "subcommands": [
+      {
+        "command": "python3 submission/package.py --check-files",
+        "exitCode": 1
+      },
+      {
+        "command": "python3 submission/package.py --check-files",
+        "exitCode": 1
+      },
+      {
+        "command": "python3 submission/package.py --check-files",
+        "exitCode": 1
+      },
+      {
+        "command": "python3 baseline/replay.py",
+        "exitCode": 0
+      },
+      {
+        "command": "python3 submission/package.py --check",
+        "exitCode": 0
+      },
+      {
+        "command": "lean --trust=0 build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/ReviewCheck.lean",
+        "exitCode": 0
+      },
+      {
+        "command": "lean --trust=0 --run build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/ReviewRegression.lean",
+        "exitCode": 0
+      },
+      {
+        "command": "lean --trust=0 build/review-mutations/prime/Fp5Lanes.lean",
+        "exitCode": 1,
+        "mutation": "prime"
+      },
+      {
+        "command": "lean --trust=0 build/review-mutations/raw-sign/Fp5Lanes.lean",
+        "exitCode": 1,
+        "mutation": "raw-sign"
+      },
+      {
+        "command": "lean --trust=0 build/review-mutations/scalar-exact/Fp5Scalar.lean",
+        "exitCode": 1,
+        "mutation": "scalar-exact"
+      },
+      {
+        "command": "lean --trust=0 build/review-mutations/block-exact/Fp5Blocks.lean",
+        "exitCode": 1,
+        "mutation": "block-exact"
+      }
+    ],
+    "expectedFirstThreeFailures": [
+      "modified proof JSON bytes",
+      "modified submission JSON bytes",
+      "modified public Lean source"
+    ]
+  },
+  "pinnedAuditCommands": [
+    {
+      "check": "lean-version",
+      "command": "lean --version",
+      "exitCode": 0
+    },
+    {
+      "check": "compile-candidate",
+      "command": "lean --root=build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109 --trust=0 -DmaxHeartbeats=2000000 -o build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/Candidate.olean build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/Candidate.lean",
+      "exitCode": 0
+    },
+    {
+      "check": "axiom-report",
+      "command": "lean --trust=0 build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/AxiomCheck.lean",
+      "exitCode": 0
+    },
+    {
+      "check": "serialize-export",
+      "command": "leanexport Candidate -- B_8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109.Fp5.fp5_production_parser Nat.add Nat.sub Nat.mul Nat.pow Nat.gcd Nat.div Nat.mod Nat.beq Nat.ble Nat.land Nat.lor Nat.xor Nat.shiftLeft Nat.shiftRight String.ofList Char.ofNat List eagerReduce Nat String String.mk Char optParam autoParam semiOutParam outParam Quot Quot.mk Quot.lift Quot.ind Classical.choice Quot.sound propext",
+      "exitCode": 0
+    },
+    {
+      "check": "kernel-leanchecker",
+      "command": "timeout 90s leanchecker --silent --from-export build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson",
+      "exitCode": 0
+    },
+    {
+      "check": "kernel-leanchecker-paranoid",
+      "command": "timeout 90s leanchecker-paranoid --silent --from-export build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson",
+      "exitCode": 0
+    },
+    {
+      "check": "kernel-lean4lean",
+      "command": "timeout 90s lean4lean --import build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson",
+      "exitCode": 0
+    },
+    {
+      "check": "kernel-nanoda_bin",
+      "command": "timeout 90s nanoda_bin build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/nanoda.json",
+      "exitCode": 0
+    },
+    {
+      "check": "kernel-con-leche",
+      "command": "timeout 90s con-leche --jobs=2 build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson",
+      "exitCode": 0
+    },
+    {
+      "check": "kernel-con-ron",
+      "command": "timeout 90s con-ron --jobs=2 build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson",
+      "exitCode": 0
+    },
+    {
+      "check": "export-baseline",
+      "command": "lean --run audit/vendor/pnp/lean/full_lean/ExportBaseline.lean build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/baseline-plan.json",
+      "exitCode": 0
+    },
+    {
+      "check": "pinned-v7-semantic-audit",
+      "command": "audit_driver.run policy_version=7",
+      "exitCode": 0
+    }
+  ],
+  "additionalReleaseChecks": [
+    {
+      "exitCode": 0,
+      "argv": [
+        "forge",
+        "build"
+      ]
+    },
+    {
+      "exitCode": 0,
+      "argv": [
+        "forge",
+        "test"
+      ]
+    },
+    {
+      "exitCode": 0,
+      "argv": [
+        "forge",
+        "fmt",
+        "--check"
+      ]
+    },
+    {
+      "exitCode": 0,
+      "argv": [
+        "python3",
+        "submission/package.py",
+        "--check-files"
+      ]
+    },
+    {
+      "exitCode": 0,
+      "argv": [
+        "sha256sum",
+        "-c",
+        "review/replay-inputs.sha256"
+      ]
+    },
+    {
+      "exitCode": 0,
+      "argv": [
+        "python3",
+        "review/upstream.py",
+        "$UPSTREAM_GIT_DIR"
+      ]
+    },
+    {
+      "exitCode": 0,
+      "argv": [
+        "python3",
+        "-B",
+        "$OPEN_MATH_VERIFIER_DIR/scripts/verify_open.py",
+        "--bundle",
+        "research/artifacts/whir-fp5-proof-parser.json",
+        "--policy",
+        "$OPEN_MATH_PROBLEM_DIR/.open-math/open-policy.json",
+        "--policy-hash",
+        "8349556fd9f8a5d61b48bf9bd1ed0604230ecf10564ccca318a6d2383c311d0a",
+        "--head",
+        "40fc10b02c6f9e8d4b9b077301583187d91f6093",
+        "--base",
+        "27e6df079f747f1521d971f82e863c3e1505c9b5",
+        "--protocol-commit",
+        "20d4440eff75def39d638b2137382fc80233df3e",
+        "--repository",
+        "MuncleUscles/pq-evm-blueprints",
+        "--syntax-only"
+      ]
+    },
+    {
+      "exitCode": 0,
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('node:fs'); for (const p of process.argv.slice(1)) { const b=fs.readFileSync(p); if (!Buffer.from(JSON.stringify(JSON.parse(b),null,2)+'\\n').equals(b)) throw Error(p); }",
+        "research/artifacts/whir-fp5-proof-parser.json",
+        "research/submissions/whir-fp5-proof-parser.json"
+      ]
+    }
+  ],
+  "externalChecks": {
+    "officialProductionImage": "NOT RUN",
+    "hostedPreflight": "NOT RUN",
+    "finalAttributedIntake": "NOT RUN",
+    "meritAndLedgerAcceptance": "NOT RUN",
+    "signatureAndSubmission": "NOT RUN"
+  }
+}
