@@ -29,8 +29,11 @@ BUILD_ROOT = ROOT / "build" / "policy-v7"
 
 PROTOCOL_COMMIT = "20d4440eff75def39d638b2137382fc80233df3e"
 TRACK_POLICY_SHA256 = "8349556fd9f8a5d61b48bf9bd1ed0604230ecf10564ccca318a6d2383c311d0a"
+SEED_INPUT_SHA256 = "b1243543c5c1f845cfeabe3b2b795756e4e8cee9319fc31fd61ee9413d507f72"
+BASELINE_COMMIT = "228432a314d98b8da7e27be35ec46505bfd7c094"
 LEAN_VERSION = "4.36.0"
 LEAN_COMMIT = "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9"
+MAX_ARTIFACT_BYTES = 32768
 ORIGINAL_BYTES = 24643
 ORIGINAL_SHA256 = "02ad74942b452302a941b8147d8f86f8ec9bfe2dd41b0082f6ea4418a599fe8d"
 ORIGINAL_STATEMENT_BYTES = 31863
@@ -73,6 +76,14 @@ def digest(data: bytes) -> str:
     return sha256(data).hexdigest()
 
 
+def digest_file(path: Path) -> str:
+    checksum = sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(chunk)
+    return checksum.hexdigest()
+
+
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise CheckError(message)
@@ -86,7 +97,7 @@ def resolve_lean_bin() -> Path:
     """Use the seed's LEAN_BIN override and pinned fetched-release convention."""
     override = os.environ.get("LEAN_BIN")
     fetched = ROOT / ".imd" / "fetch" / "lean"
-    candidates = ([Path(override).expanduser()] if override else
+    candidates = ([Path(override).expanduser()] if override is not None else
                   [fetched / f"lean-{LEAN_VERSION}-linux" / "bin", fetched / "bin"])
     for directory in candidates:
         if (directory / "lean").is_file() and os.access(directory / "lean", os.X_OK):
@@ -127,12 +138,13 @@ def check_vendor() -> None:
 
 
 def load_bundle(raw: bytes) -> tuple[dict[str, Any], bytes, str]:
-    require(len(raw) <= 32768, "artifact exceeds 32,768 bytes")
+    require(len(raw) <= MAX_ARTIFACT_BYTES, "artifact exceeds 32,768 bytes")
     check_vendor()
     sys.path.insert(0, str(VENDOR_LEAN))
     from full_lean.bundle import assemble, load_closure, theorem
     manifest = json.dumps({"version": 1, "artifacts": []}, indent=2).encode("utf-8")
     bundle, dependencies, order = load_closure(raw, manifest, policy_version=7)
+    require(bundle["bundle"]["version"] == 2, "exact version-two envelope required")
     candidate_source, imports = assemble([bundle], policy_version=7)
     require(not dependencies and not order, "this offline replay accepts no dependency artifacts")
     require(imports == ["Init"], "this replay requires the seed's bundled Init-only envelope")
@@ -143,19 +155,43 @@ def load_bundle(raw: bytes) -> tuple[dict[str, Any], bytes, str]:
 
 
 def run_command(records: list[dict[str, Any]], command: list[str], env: dict[str, str],
-                label: str, cwd: Path = ROOT) -> str:
+                label: str, output_file: Path | None = None) -> str:
     started = time.monotonic()
-    completed = subprocess.run(command, cwd=cwd, env=env, text=True,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    output = completed.stdout
-    records.append({
-        "label": label, "command": command, "exitCode": completed.returncode,
-        "seconds": round(time.monotonic() - started, 3),
-        "tail": output[-1600:],
-    })
+    record: dict[str, Any] = {"label": label, "command": command}
+    try:
+        if output_file is None:
+            completed = subprocess.run(command, cwd=ROOT, env=env,
+                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            output = completed.stdout.decode("utf-8", errors="replace")
+        else:
+            record["stdoutPath"] = root_relative(output_file)
+            with output_file.open("wb") as output_stream:
+                completed = subprocess.run(command, cwd=ROOT, env=env,
+                                           stdout=output_stream, stderr=subprocess.PIPE)
+            output = completed.stderr.decode("utf-8", errors="replace")
+        record.update(exitCode=completed.returncode, tail=output[-1600:])
+    except OSError as error:
+        record.update(exitCode=None, tail=str(error))
+        raise
+    finally:
+        record["seconds"] = round(time.monotonic() - started, 3)
+        records.append(record)
     if completed.returncode:
-        raise CheckError(f"{label} failed with exit {completed.returncode}: {output[-700:]}")
+        explanation = output[-700:].strip()
+        if "failed to locate application" in explanation:
+            explanation += ("; Lean 4.36.0 startup on Linux requires the running "
+                            "process's /proc/<pid>/exe link to be readable")
+        raise CheckError(f"{label} failed with exit {completed.returncode}: {explanation}")
     return output
+
+
+def reported_axioms(output: str, selected: str) -> list[str]:
+    prefix = rf"^'{re.escape(selected)}' "
+    if re.search(prefix + r"does not depend on any axioms$", output, re.MULTILINE):
+        return []
+    matches = re.findall(prefix + r"depends on axioms: \[([^\]]*)\]$", output, re.MULTILINE)
+    require(len(matches) == 1, "Lean did not print an unambiguous axiom report for the selected theorem")
+    return sorted(name.strip() for name in matches[0].split(",") if name.strip())
 
 
 def write_report(build: Path, report: dict[str, Any]) -> Path:
@@ -167,47 +203,53 @@ def write_report(build: Path, report: dict[str, Any]) -> Path:
 
 
 def validate(raw: bytes, original: bool) -> tuple[dict[str, Any], Path]:
-    bundle, candidate_source, selected = load_bundle(raw)
     artifact_hash = digest(raw)
     build = BUILD_ROOT / artifact_hash
     build.mkdir(parents=True, exist_ok=True)
     artifact = build / "whir-fp5-proof-parser.json"
     candidate = build / "Candidate.lean"
-    theorem_file = build / "theorem.txt"
-    artifact.write_bytes(raw)
-    candidate.write_bytes(candidate_source)
-    theorem_file.write_text(selected + "\n")
-    require(candidate_source == b"import Init\n\nnamespace " + ("B_" + artifact_hash).encode() +
-            b"\n" + bundle["bundle"]["source"].encode() + b"\nend B_" + artifact_hash.encode() + b"\n",
-            "v2 envelope did not produce the canonical Candidate wrapper")
-    require(selected == theorem_file.read_text().strip(), "selected declaration changed during assembly")
 
     records: list[dict[str, Any]] = []
     report: dict[str, Any] = {
         "policy": {
             "protocolRepository": "MuncleUscles/pnp.fun", "protocolCommit": PROTOCOL_COMMIT,
             "trackPolicySha256": TRACK_POLICY_SHA256, "license": "Apache-2.0",
-            "trackGuidance": "The track separately recommends bundles below 20,000 bytes; this seed is 24,643 bytes and is within the enforced 32,768-byte Policy v7 limit.",
+            "trackGuidance": "The track separately recommends bundles below 20,000 bytes.",
         },
+        "seedInputSha256": SEED_INPUT_SHA256,
+        "baselineCommit": BASELINE_COMMIT,
+        "toolchain": {"version": LEAN_VERSION, "commit": LEAN_COMMIT, "library": "bundled Init"},
         "artifact": {
-            "path": root_relative(artifact), "bytes": len(raw), "sha256": artifact_hash,
-            "sourceBytes": len(bundle["bundle"]["source"].encode()), "theorem": selected,
-            "originalReplay": original,
+            "bytes": len(raw), "sha256": artifact_hash, "originalReplay": original,
+            "belowTrackGuidance": len(raw) < 20000,
         },
-        "candidate": {"path": root_relative(candidate), "sha256": digest(candidate_source),
-                      "bytes": len(candidate_source)},
         "vendorSourceSha256": VENDOR_HASHES,
         "commands": records,
         "status": "FAILED",
+        "hostedValidation": "NOT RUN",
     }
-    records.append({
-        "label": "pinned-v7-envelope", "command": ["vendored", "full_lean.bundle.load_closure"],
-        "exitCode": 0, "seconds": 0, "tail": "version=2; imports=[Init]; dependencies=[]",
-    })
     try:
+        write_report(build, report)
+        bundle, candidate_source, selected = load_bundle(raw)
+        source = bundle["bundle"]["source"].encode("utf-8")
+        prefix = ("B_" + artifact_hash).encode("ascii")
+        require(candidate_source == b"import Init\n\nnamespace " + prefix + b"\n" +
+                source + b"\nend " + prefix + b"\n",
+                "v2 envelope did not produce the canonical Candidate wrapper")
+        artifact.write_bytes(raw)
+        candidate.write_bytes(candidate_source)
+        (build / "theorem.txt").write_text(selected + "\n", encoding="utf-8")
+        report["artifact"].update(path=root_relative(artifact), sourceBytes=len(source), theorem=selected)
+        report["candidate"] = {"path": root_relative(candidate), "sha256": digest(candidate_source),
+                               "bytes": len(candidate_source)}
+        report["envelope"] = {"policyVersion": 7, "version": 2, "imports": ["Init"], "dependencies": []}
         lean_bin = resolve_lean_bin()
-        env = dict(os.environ, LEAN_PATH=str(build), PYTHONDONTWRITEBYTECODE="1",
+        sysroot = lean_bin.parent
+        require((sysroot / "lib" / "lean" / "Init.olean").is_file(), "pinned release is missing bundled Init")
+        env = dict(os.environ, LEAN_PATH=str(build), LEAN_SYSROOT=str(sysroot),
+                   PYTHONDONTWRITEBYTECODE="1",
                    PATH=str(lean_bin) + os.pathsep + os.environ.get("PATH", ""))
+        report["toolchain"].update(bin=str(lean_bin), LEAN_SYSROOT=str(sysroot), LEAN_PATH=str(build))
         version = run_command(records, [str(lean_bin / "lean"), "--version"], env, "lean-version")
         require(version.startswith(f"Lean (version {LEAN_VERSION}, ") and
                 f", commit {LEAN_COMMIT}, Release)" in version, "wrong Lean release")
@@ -220,19 +262,19 @@ def validate(raw: bytes, original: bool) -> tuple[dict[str, Any], Path]:
         axiom_check.write_text(f"import Candidate\n#print axioms {selected}\n")
         axiom_output = run_command(records, [str(lean_bin / "lean"), "--trust=0",
                                               root_relative(axiom_check)], env, "axiom-report")
-        match = re.search(r"depends on axioms: \[([^\]]*)\]", axiom_output)
-        require(match is not None, "Lean did not print the selected theorem's axioms")
-        axioms = sorted([] if not match.group(1) else
-                        [name.strip() for name in match.group(1).split(",")])
-        require(axioms == sorted(ALLOWED_AXIOMS), f"unexpected axioms: {axioms}")
+        axioms = reported_axioms(axiom_output, selected)
         report["axioms"] = axioms
+        require(set(axioms) <= set(ALLOWED_AXIOMS), f"unexpected axioms: {axioms}")
+        if original:
+            require(axioms == sorted(ALLOWED_AXIOMS), f"original axiom closure changed: {axioms}")
         proof = build / "proof.ndjson"
-        export = run_command(records, [str(lean_bin / "leanexport"), "Candidate", "--", selected,
-                                       *PRIMITIVES, *ALLOWED_AXIOMS], env, "serialize-export")
-        proof.write_text(export)
-        require(proof.is_file() and proof.stat().st_size > 0, "serialized export is empty")
+        run_command(records, [str(lean_bin / "leanexport"), "Candidate", "--", selected,
+                              *PRIMITIVES, *ALLOWED_AXIOMS], env, "serialize-export", output_file=proof)
+        from full_lean.export import V7_MAX_EXPORT
+        require(0 < proof.stat().st_size <= V7_MAX_EXPORT, "serialized export is empty or exceeds the v7 bound")
         report["export"] = {"path": root_relative(proof), "bytes": proof.stat().st_size,
-                            "sha256": digest(proof.read_bytes())}
+                            "sha256": digest_file(proof)}
+        kernel_failures = []
         for name, args in (
             ("leanchecker", ["--silent", "--from-export", str(proof)]),
             ("leanchecker-paranoid", ["--silent", "--from-export", str(proof)]),
@@ -247,20 +289,23 @@ def validate(raw: bytes, original: bool) -> tuple[dict[str, Any], Path]:
                     "permitted_axioms": ALLOWED_AXIOMS, "unpermitted_axiom_hard_error": True,
                     "num_threads": 2, "nat_extension": True, "string_extension": True,
                 }) + "\n")
-            run_command(records, ["timeout", "90s", str(lean_bin / name), *args],
-                        env, "kernel-" + name)
+            try:
+                run_command(records, ["timeout", "90s", str(lean_bin / name), *args],
+                            env, "kernel-" + name)
+            except (CheckError, OSError) as error:
+                kernel_failures.append(str(error))
+        require(not kernel_failures, "\n".join(kernel_failures))
         candidate_export = build / "candidate.ndjson"
-        candidate_export.write_bytes(proof.read_bytes())
+        candidate_export.unlink(missing_ok=True)
+        candidate_export.hardlink_to(proof)
         baseline_plan = build / "baseline-plan.json"
         baseline_plan.write_text(json.dumps({
             "policy_version": 7, "imports": ["Init"], "exports": [str(candidate_export)],
         }))
         baseline = build / "baseline.ndjson"
-        baseline_output = run_command(records, [str(lean_bin / "lean"), "--run",
-                                                str(VENDOR_LEAN / "full_lean" / "ExportBaseline.lean"),
-                                                str(baseline_plan)], env, "export-baseline")
-        baseline.write_text(baseline_output)
-        sys.path.insert(0, str(VENDOR_LEAN))
+        run_command(records, [str(lean_bin / "lean"), "--run",
+                              str(VENDOR_LEAN / "full_lean" / "ExportBaseline.lean"),
+                              str(baseline_plan)], env, "export-baseline", output_file=baseline)
         from full_lean.audit_driver import run as semantic_audit
         semantic_started = time.monotonic()
         semantic = semantic_audit({
@@ -285,8 +330,8 @@ def validate(raw: bytes, original: bool) -> tuple[dict[str, Any], Path]:
             "exportClosureHash": semantic["export_closure_hash"],
             "axioms": semantic["axioms"],
         }
-        require(sorted(semantic["axioms"]) == sorted(ALLOWED_AXIOMS),
-                f"semantic audit found unexpected axioms: {semantic['axioms']}")
+        require(sorted(semantic["axioms"]) == axioms,
+                f"semantic axiom closure differs from Lean's report: {semantic['axioms']}")
         report["status"] = "PASS"
         report_path = write_report(build, report)
         return report, report_path
@@ -303,11 +348,16 @@ def main() -> int:
     group.add_argument("artifact", nargs="?", type=Path, help="a v2 artifact to audit")
     args = parser.parse_args()
     try:
-        raw = make_original() if args.original else args.artifact.read_bytes()
+        if args.original:
+            raw = make_original()
+        else:
+            with args.artifact.open("rb") as artifact_input:
+                raw = artifact_input.read(MAX_ARTIFACT_BYTES + 1)
+            require(len(raw) <= MAX_ARTIFACT_BYTES, "artifact exceeds 32,768 bytes")
         report, report_path = validate(raw, args.original)
-        print(f"PASS Policy v7 replay: {report_path}")
+        print(f"PASS Policy v7 replay: {root_relative(report_path)}")
         return 0
-    except (CheckError, OSError, ValueError, subprocess.SubprocessError) as error:
+    except (CheckError, OSError, ValueError, TypeError, KeyError, RecursionError, subprocess.SubprocessError) as error:
         print(f"FAIL Policy v7 replay: {error}", file=sys.stderr)
         return 1
 

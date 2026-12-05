@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "imports": [],
+  "source": "theorem unselected : True := True.intro\ntheorem selected : 2 + 2 = 4 := rfl\n",
+  "theorem": "selected",
+  "dependencies": []
+}
