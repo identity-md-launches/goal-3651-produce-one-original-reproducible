@@ -15,10 +15,15 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "78cd79f2a87b4d1887c6cc9c8cc0b184946ed8ef"
-INPUTS = ("audit", "baseline", "proof", "submission", "tools", "lean-toolchain")
+PIN = "8851f712aee51378ae37f411314f9255f33ece14"
+INPUTS = ("audit", "baseline", "proof", "submission", "tools", "lean-toolchain",
+          "docs/HANDOFF.md", "docs/PRIOR-WORK.md")
 ARTIFACT = "submission/whir-fp5-proof-parser.json"
 DIGEST = "8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109"
+DRAFT = "submission/whir-fp5-proof-parser.draft.json"
+DRAFT_DIGEST = "fea2580feb6c1c5f6da8b035e35ae47f90bbe945b3f3787eb9a240377d041564"
+SOURCE_PIN = "2a527f6142e620b41a97f4df84b64868c1518728"
+SOURCE_REPO = "https://github.com/identity-md-launches/goal-3651-produce-one-original-reproducible"
 YUL_DIGEST = "7f16f6a2ab3fdbfc4f44374a4a2c29a448acf37f0794e94bf5567c4dbd255e98"
 THEOREM = "Fp5.fp5_production_parser"
 AXIOMS = {"Classical.choice", "Quot.sound", "propext"}
@@ -62,6 +67,34 @@ def snapshot(work):
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         archive.extractall(work, filter="data")
     print(f"Tracked candidate source revision {PIN}; snapshot HEAD {head}", flush=True)
+
+
+def check_handoff(work):
+    handoff = (work / "docs/HANDOFF.md").read_text()
+    for path, destination, size, digest in (
+        (ARTIFACT, "research/artifacts/whir-fp5-proof-parser.json", 29263, DIGEST),
+        (DRAFT, "research/submissions/whir-fp5-proof-parser.json", 7053, DRAFT_DIGEST),
+    ):
+        raw = (work / path).read_bytes()
+        require(len(raw) == size and sha(raw) == digest, f"unexpected size or digest: {path}")
+        require(f"| `{path}` | `{destination}` |" in handoff and digest in handoff
+                and f"{size:,} bytes" in handoff, f"handoff mapping or measurement differs: {path}")
+        print(f"Handoff {path} -> {destination}: {size} B SHA-256 {digest}")
+    draft = json.loads((work / DRAFT).read_bytes())
+    evidence = draft["evidence"]
+    require(evidence["artifact_path"] == "research/artifacts/whir-fp5-proof-parser.json",
+            "draft evidence points to the wrong upstream artifact")
+    reproduce = evidence["reproduce"]
+    discovery = draft["provenance"]["discovery_basis"]
+    tree = f"{SOURCE_REPO}/tree/{SOURCE_PIN}"
+    prior_work = f"{SOURCE_REPO}/blob/{SOURCE_PIN}/docs/PRIOR-WORK.md"
+    require(all(token in reproduce for token in (
+        tree, "from the repository root", "python3 submission/package.py --check",
+        DIGEST, "historical draft",
+    )) and tree in handoff, "draft reproduction locator or instructions differ")
+    require(prior_work in discovery and (work / "docs/PRIOR-WORK.md").is_file(),
+            "prior-work locator or archived input is missing")
+    print(f"PASS immutable reproduction and prior-work locators at {SOURCE_PIN}")
 
 
 def check_yul(work):
@@ -291,9 +324,10 @@ def main():
                PATH=str(lean_bin) + os.pathsep + os.defpath + os.pathsep + os.environ.get("PATH", ""),
                LD_LIBRARY_PATH=os.pathsep.join(map(str, (lib / "lean", lib))),
                PYTHONDONTWRITEBYTECODE="1", LEAN_PATH="")
-    with tempfile.TemporaryDirectory(prefix="rebuild-", dir=ROOT / "review") as path:
+    with tempfile.TemporaryDirectory(prefix="fp5-review-") as path:
         work = Path(path)
         snapshot(work)
+        check_handoff(work)
         check_yul(work)
         check_export(work, env)
         mutations(work, env)

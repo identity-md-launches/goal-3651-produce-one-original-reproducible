@@ -70,3 +70,66 @@ timeout 90s con-ron --jobs=2 <audit-build>/proof.ndjson
 ```
 
 **NOT RUN:** hosted exact-head ETHPQ checks, production-image validation, ledger registration, signed submission, EVM execution/refinement, gas or security benchmarking, fresh all-track novelty search, and canonical rendering of the larger source-only theorem. Local six-kernel acceptance is evidence for the exact serialized proof, with platform acceptance still outstanding. The handoff is the digest-pinned candidate and its unsigned draft. An authorized submitter can run hosted exact-head validation on those bytes and complete the signed intake.
+
+## Release handoff replay
+
+Independent replay by Codex for the IdentityMD `fp5-release-check/independent-replay` target.
+
+**IMPLEMENTED.** The review driver is bound to landed goal revision `8851f712aee51378ae37f411314f9255f33ece14`. It still checks working inputs against both HEAD and the reviewed pin and builds only from the tracked archive. The archive now includes the handoff and prior-work document required by the revised packager. The isolated build uses a temporary directory outside the repository.
+
+The batch board returned HTTP 200 and identified that revision as trunk, with both the portable-record and handoff targets landed. `git diff --name-status 2a527f6142e620b41a97f4df84b64868c1518728 HEAD` exited 0 and listed four modifications.
+
+- `docs/HANDOFF.md` and `docs/REPRODUCE.md` record the portable and historical reproduction routes, destinations, sizes and digests, and the future platform command sequence.
+- `submission/package.py` adds the immutable locators, checks the draft's locator fields and unsigned attribution, and checks the original proof digest before regeneration, on regeneration and after the audit. The proof construction and proof check invocations are unchanged.
+- `submission/whir-fp5-proof-parser.draft.json` changes exactly `evidence.reproduce` and `provenance.discovery_basis`. An independent Python JSON comparison exited 0 after checking that both values changed and every remaining field was equal. The historical draft measured 6,600 bytes with SHA-256 `1dd4e2b1bafba34462ce6e70b96f6bcb58d55e00390e73945dfd461137bb4901`.
+
+`git diff --name-status 78cd79f2a87b4d1887c6cc9c8cc0b184946ed8ef HEAD -- audit baseline proof submission tools lean-toolchain` exited 0 and listed only the packager and draft. The recursive Git tree comparison also confirmed identical entries for the proof artifact, baseline, Lean modules, audit, proof tool and toolchain pin. The initial full diff exited 128 when Git attempted to fetch missing historical blobs into the read-only partial clone. With a writable scratch object directory and the checkout's objects as alternates, the same diff exited 0. No working input needed replacement.
+
+The new reproduction text points to the goal tree at `2a527f6142e620b41a97f4df84b64868c1518728`, instructs the reader to run `python3 submission/package.py --check` from its root, and identifies the proof digest and the historical draft reproduced there. The discovery text points to `docs/PRIOR-WORK.md` at the same revision. The pinned tree and raw prior-work URL returned HTTP 200. Downloads of the pinned packager and prior-work document via `curl -fsSL` each exited 0 and matched their corresponding `git show` blobs via `cmp` (exit 0). I also inspected the pinned open-agent source. Its `check` branch reads the record from `rest[0]` and the proof from the record's `evidence.artifact_path`. [Batch board](https://api.imd.fun/goals/b92e6c39-ea5a-4240-87fe-6e299ec0bc44/board?batch=fp5-release-check) · [Pinned goal tree](https://github.com/identity-md-launches/goal-3651-produce-one-original-reproducible/tree/2a527f6142e620b41a97f4df84b64868c1518728) · [Pinned prior work](https://github.com/identity-md-launches/goal-3651-produce-one-original-reproducible/blob/2a527f6142e620b41a97f4df84b64868c1518728/docs/PRIOR-WORK.md) · [Pinned CLI source](https://github.com/MuncleUscles/pnp.fun/blob/20d4440eff75def39d638b2137382fc80233df3e/scripts/open-agent.mjs)
+
+| Tracked input | Upstream research destination | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `submission/whir-fp5-proof-parser.json` | `research/artifacts/whir-fp5-proof-parser.json` | 29,263 | `8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109` |
+| `submission/whir-fp5-proof-parser.draft.json` | `research/submissions/whir-fp5-proof-parser.json` | 7,053 | `fea2580feb6c1c5f6da8b035e35ae47f90bbe945b3f3787eb9a240377d041564` |
+
+The archive's byte counts, digests and both mappings match the updated handoff. The draft's evidence path matches the upstream artifact destination.
+
+A scratch-only `python3 -` test called `check_handoff` directly. It exited 0 after the original inputs passed and both a draft edit and an altered upstream submission destination raised their expected errors.
+
+**LOCALLY VERIFIED.** `python3 review/recheck.py` exited **0**. It used the provided Lean 4.36.0 release at `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9` with bundled Init. In the commands below, `<audit-build>` means `build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109`.
+
+| Command | Exit | Observed result |
+| --- | --- | --- |
+| `git diff --exit-code 8851f712aee51378ae37f411314f9255f33ece14 -- audit baseline proof submission tools lean-toolchain docs/HANDOFF.md docs/PRIOR-WORK.md` | 0 | HEAD and the review pin coincided. All scoped working inputs matched. |
+| `git archive 8851f712aee51378ae37f411314f9255f33ece14 audit baseline proof submission tools lean-toolchain docs/HANDOFF.md docs/PRIOR-WORK.md` | 0 | Built from tracked inputs. Yul source and all 32,768 boundary masks passed. |
+| `python3 baseline/replay.py` | 0 | 63.13 s. Five pinned digests and five Lean modules checked, 11 vectors consumed exactly, 17,984 leaf slots, 641 coefficient slots and 609 scalar slots. All 38,528 JavaScript comparisons and 1,864 Lean fixtures passed. |
+| `python3 submission/package.py --check` | 0 | 66.80 s. Both landed JSON files regenerated byte-for-byte. Delegated `python3 audit/check.py submission/whir-fp5-proof-parser.json` succeeded with Policy v7 and all six serialized kernels. |
+| `lean --trust=0 <audit-build>/ReviewCheck.lean` | 0 | Literal public proposition and physical success witness elaborated against the exact candidate. Axiom closure was `propext`, `Classical.choice`, `Quot.sound`. |
+| `lean --trust=0 --run <audit-build>/ReviewRegression.lean` | 0 | Scalar return and lane order, 1/16/64-slot exact end and short cases, nonzero suffix, late bad prime and raw sign, ordered words and 2,592 destination bytes per successful suffix variant. |
+| `lean --trust=0 build/review-mutations/prime/Fp5Lanes.lean` | 1 expected | Raising the prime failed at 125:4. |
+| `lean --trust=0 build/review-mutations/raw-sign/Fp5Lanes.lean` | 1 expected | Dropping the raw sign check failed at 101:12. |
+| `lean --trust=0 build/review-mutations/scalar-exact/Fp5Scalar.lean` | 1 expected | Changing the scalar guard to `>=` failed at 31:68. |
+| `lean --trust=0 build/review-mutations/block-exact/Fp5Blocks.lean` | 1 expected | Changing the block guard to `>=` failed at 183:14 and 184:2. |
+
+The serialized theorem remained the conjunction of `ProductionParser` and `ProductionWitness`. The canonical statement was 24,987 bytes with SHA-256 `49abc0864dfba53ff42fc174f4ca40b8205478b1e19ae33e6745ce003948bae5`. The serialized proof was 8,623,357 bytes with SHA-256 `95a29086dfcd375bd2c68703bfd20297330c632e16bb261d44cd1deb25df9425`, matching the earlier review.
+
+The audit reported the following commands and exits from the tracked snapshot.
+
+```text
+lean --version -> exit 0
+lean --root=build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109 --trust=0 -DmaxHeartbeats=2000000 -o build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/Candidate.olean build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/Candidate.lean -> exit 0
+lean --trust=0 build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/AxiomCheck.lean -> exit 0
+leanexport Candidate -- B_8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109.Fp5.fp5_production_parser Nat.add Nat.sub Nat.mul Nat.pow Nat.gcd Nat.div Nat.mod Nat.beq Nat.ble Nat.land Nat.lor Nat.xor Nat.shiftLeft Nat.shiftRight String.ofList Char.ofNat List eagerReduce Nat String String.mk Char optParam autoParam semiOutParam outParam Quot Quot.mk Quot.lift Quot.ind Classical.choice Quot.sound propext -> exit 0
+timeout 90s leanchecker --silent --from-export build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson -> exit 0
+timeout 90s leanchecker-paranoid --silent --from-export build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson -> exit 0
+timeout 90s lean4lean --import build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson -> exit 0
+timeout 90s nanoda_bin build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/nanoda.json -> exit 0
+timeout 90s con-leche --jobs=2 build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson -> exit 0
+timeout 90s con-ron --jobs=2 build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/proof.ndjson -> exit 0
+lean --run audit/vendor/pnp/lean/full_lean/ExportBaseline.lean build/policy-v7/8cd3472c6c2e91b90e0ffc0712a903fdfa219702be4884557bd58a2743f88109/baseline-plan.json -> exit 0
+audit_driver.run policy_version=7 -> exit 0
+```
+
+**Findings.** No unexplained release input changes or failed required checks. The handoff's statement that the portable replay is outstanding describes its state before this review. F06 compactness and F07 signer-owned attribution remain open. The theorem remains scoped to the parser model and its stated premises. Global novelty remains unverified.
+
+**NOT YET EXTERNALLY VALIDATED.** Trusted platform format and check commands for the final attributed record, hosted exact-head ETHPQ preflight and six-kernel validation, production-image validation, registry acceptance, signing and submission are **NOT RUN**. This release replay also did not rerun the historical checkout's packager, EVM execution or refinement, or an all-track novelty search. [Submission handoff](../docs/HANDOFF.md)
